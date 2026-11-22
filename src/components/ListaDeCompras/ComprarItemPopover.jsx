@@ -21,6 +21,7 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import { CheckIcon } from "@chakra-ui/icons";
+import { MoneyInput } from "../common/MoneyInput.jsx";
 
 // Botón "Comprado" de un ítem de la lista: pregunta con qué se pagó.
 // - Efectivo / cuentas sin integración: se descuenta de esa cuenta en Caja.
@@ -79,9 +80,7 @@ export const ComprarItemPopover = ({ cuentas = [], montoSugerido = 0, onConfirm,
                   <FormLabel fontSize="sm" mb={1}>Monto pagado</FormLabel>
                   <InputGroup size="sm">
                     <InputLeftAddon>$</InputLeftAddon>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
+                    <MoneyInput
                       value={monto}
                       onChange={(e) => setMonto(e.target.value)}
                       className="tnum"
