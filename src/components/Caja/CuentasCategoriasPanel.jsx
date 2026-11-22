@@ -31,6 +31,7 @@ import {
   updateCuentaCaja,
 } from "../../services/caja.service.js";
 import { COLORES, TIPOS_CUENTA, fechaInput, formatMoney, getApiError, hoyISO } from "../../constants/caja.js";
+import { MoneyInput } from "../common/MoneyInput.jsx";
 
 const CuentaRow = ({ cuenta, onChanged }) => {
   const toast = useToast();
@@ -90,7 +91,7 @@ const CuentaRow = ({ cuenta, onChanged }) => {
             <FormLabel fontSize="sm">Saldo inicial</FormLabel>
             <InputGroup size="sm">
               <InputLeftAddon>$</InputLeftAddon>
-              <Input type="number" value={form.saldoInicial} onChange={(e) => setForm({ ...form, saldoInicial: e.target.value })} />
+              <MoneyInput value={form.saldoInicial} onChange={(e) => setForm({ ...form, saldoInicial: e.target.value })} />
             </InputGroup>
           </FormControl>
           <FormControl>
@@ -270,7 +271,7 @@ export const CuentasCategoriasPanel = ({ cuentas = [], categorias = [], onChange
           </Select>
           <InputGroup size="sm" flex="1" minW="120px">
             <InputLeftAddon>$</InputLeftAddon>
-            <Input type="number" placeholder="Saldo hoy" value={nuevaCuenta.saldoInicial} onChange={(e) => setNuevaCuenta({ ...nuevaCuenta, saldoInicial: e.target.value })} />
+            <MoneyInput placeholder="Saldo hoy" value={nuevaCuenta.saldoInicial} onChange={(e) => setNuevaCuenta({ ...nuevaCuenta, saldoInicial: e.target.value })} />
           </InputGroup>
           <Button size="sm" leftIcon={<AddIcon />} colorScheme="teal" onClick={crearCuenta} isDisabled={!nuevaCuenta.nombre.trim()}>
             Agregar

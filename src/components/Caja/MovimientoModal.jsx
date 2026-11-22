@@ -22,6 +22,7 @@ import {
 } from "@chakra-ui/react";
 import { createMovimientoCaja, updateMovimientoCaja } from "../../services/caja.service.js";
 import { fechaInput, getApiError, hoyISO } from "../../constants/caja.js";
+import { MoneyInput } from "../common/MoneyInput.jsx";
 
 const TIPOS = [
   { value: "egreso", label: "Gasto", scheme: "red" },
@@ -160,13 +161,9 @@ export const MovimientoModal = ({
                 <FormLabel>Monto</FormLabel>
                 <InputGroup>
                   <InputLeftAddon>$</InputLeftAddon>
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
+                  <MoneyInput
                     value={form.monto}
                     onChange={set("monto")}
-                    placeholder="0"
                     autoFocus={!importado}
                     isDisabled={importado}
                     className="tnum"

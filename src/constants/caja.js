@@ -1,10 +1,15 @@
 // Utilidades compartidas por la sección Caja, Ventas y Lista de compras.
 
-export const currencyFormatter = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
+const sinCentavos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+const conCentavos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// $ 10.000 si es un número redondo, $ 10.000,83 / $ 10.000,50 si tiene centavos.
+export const currencyFormatter = {
+  format: (value) => {
+    const n = Math.round((Number(value) || 0) * 100) / 100;
+    return (Number.isInteger(n) ? sinCentavos : conCentavos).format(n);
+  },
+};
 
 export const formatMoney = (value) => currencyFormatter.format(Number(value) || 0);
 
