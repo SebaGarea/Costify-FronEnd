@@ -19,6 +19,7 @@ import {
 } from "@chakra-ui/react";
 import { ajustarSaldoCuenta } from "../../services/caja.service.js";
 import { formatMoney, getApiError } from "../../constants/caja.js";
+import { MoneyInput } from "../common/MoneyInput.jsx";
 
 // Corrige el saldo calculado para que coincida con el real (por ejemplo, el que
 // muestra la app de Mercado Pago). Crea un movimiento de ajuste por la diferencia.
@@ -75,9 +76,7 @@ export const AjusteSaldoModal = ({ cuenta, onClose, onSaved }) => {
             <FormLabel>{cuenta?.aLiberar > 0 ? "Disponible real" : "Saldo real"}</FormLabel>
             <InputGroup>
               <InputLeftAddon>$</InputLeftAddon>
-              <Input
-                type="number"
-                inputMode="decimal"
+              <MoneyInput
                 value={saldoReal}
                 onChange={(e) => setSaldoReal(e.target.value)}
                 autoFocus
