@@ -1,6 +1,7 @@
 import {
   FormControl,
   FormLabel,
+  FormHelperText,
   Input,
   Stack,
   Button,
@@ -20,9 +21,10 @@ import {
 import { useEffect, useState, useRef } from "react";
 import {
   getProductById,
+  createProduct,
   updateProduct,
 } from "../../services/products.service.js";
-import { useAddProduct } from "../../hooks/productos/useAddProduct.js";
+import { useItems, invalidateProductsCache } from "../../hooks/productos/useItems.js";
 import { useGetAllPlantillas } from "../../hooks/index.js";
 import { useNavigate } from "react-router-dom";
 
@@ -36,6 +38,19 @@ const resolveImageUrl = (imgPath) => {
 // que un borrador vacío (ej: el que queda tras guardar) pise los datos cargados.
 const draftTieneContenido = (f) =>
   !!f && Object.values(f).some((v) => String(v ?? "").trim() !== "");
+
+// Dos formularios con los mismos valores (comparados como texto, como viajan en el FormData).
+const mismoForm = (a, b) =>
+  !!a && !!b &&
+  [...new Set([...Object.keys(a), ...Object.keys(b)])].every(
+    (k) => String(a[k] ?? "").trim() === String(b[k] ?? "").trim()
+  );
+
+// Mensaje del backend: { mensaje } (errores generales) o { errores: [{ msg }] } (validación).
+const mensajeDeError = (err) =>
+  err?.response?.data?.mensaje ||
+  err?.response?.data?.errores?.map((e) => e.msg).join(". ") ||
+  "No se pudo guardar el producto. Probá de nuevo.";
 
 export const ItemAddProduct = ({ productId }) => {
   const [form, setForm] = useState({
@@ -55,7 +70,16 @@ export const ItemAddProduct = ({ productId }) => {
   const [plantillaSeleccionada, setPlantillaSeleccionada] = useState(null);
   const toast = useToast();
   const navigate = useNavigate();
-  const { addProduct, loading, error } = useAddProduct();
+  const [loading, setLoading] = useState(false);
+  // Productos que ya usan cada plantilla (una plantilla pertenece a un solo producto).
+  const { productsData } = useItems();
+  const duenoDePlantilla = new Map(
+    (productsData || [])
+      .filter((p) => p.planillaCosto && p._id !== productId)
+      .map((p) => [p.planillaCosto?._id ?? p.planillaCosto, p.nombre])
+  );
+  // Lo que hay guardado en el servidor (en edición): un borrador igual a esto no es un cambio.
+  const formServidor = useRef(null);
   const [imagenes, setImagenes] = useState([]);
   const [imagenesActuales, setImagenesActuales] = useState([]);
   const isDraftLoaded = useRef(!productId);
@@ -65,6 +89,12 @@ export const ItemAddProduct = ({ productId }) => {
   useEffect(() => {
     if (!isDraftLoaded.current) return;
     if (!draftTieneContenido(form)) return; // no persistir borradores vacíos
+    // En edición, si no hay cambios respecto del servidor no hay borrador que guardar
+    // (si no, abrir el formulario dejaba una copia que después pisaba datos más nuevos).
+    if (mismoForm(form, formServidor.current)) {
+      try { sessionStorage.removeItem(draftKey); } catch { /* sin sessionStorage */ }
+      return;
+    }
     const timer = setTimeout(() => {
       try {
         sessionStorage.setItem(draftKey, JSON.stringify({ form }));
@@ -90,7 +120,7 @@ export const ItemAddProduct = ({ productId }) => {
         const precioDesdePlanilla = res.data?.planillaCosto?.precioFinal;
         const precioCalculado =
           precioDesdePlanilla ?? res.data?.precioActual ?? res.data?.precio ?? "";
-        setForm({
+        const cargado = {
           nombre: res.data.nombre,
           catalogo: res.data.catalogo,
           modelo: res.data.modelo,
@@ -98,7 +128,9 @@ export const ItemAddProduct = ({ productId }) => {
           stock: res.data.stock,
           descripcion: res.data.descripcion,
           planillaCosto: res.data.planillaCosto?._id || "", // Cargar ID de plantilla si existe
-        });
+        };
+        formServidor.current = cargado;
+        setForm(cargado);
         // Emparejar cada imagen con su publicId de Cloudinary (por índice) para
         // poder borrar una sola sin afectar al resto.
         const urls = res.data.imagenes || [];
@@ -117,7 +149,9 @@ export const ItemAddProduct = ({ productId }) => {
           const raw = sessionStorage.getItem(draftKey);
           if (raw) {
             const draft = JSON.parse(raw);
-            if (draftTieneContenido(draft.form)) setForm(draft.form);
+            const conBorrador = { ...cargado, ...draft.form };
+            if (draftTieneContenido(draft.form) && !mismoForm(conBorrador, cargado)) setForm(conBorrador);
+            else sessionStorage.removeItem(draftKey);
           }
         } catch { /* borrador corrupto, ignorar */ }
       });
@@ -138,6 +172,30 @@ export const ItemAddProduct = ({ productId }) => {
     }
   };
 
+  // Guarda el borrador ya (sin esperar el debounce), o lo borra si no hay cambios.
+  const guardarBorrador = (f) => {
+    try {
+      if (mismoForm(f, formServidor.current) || !draftTieneContenido(f)) sessionStorage.removeItem(draftKey);
+      else sessionStorage.setItem(draftKey, JSON.stringify({ form: f }));
+    } catch { /* sin sessionStorage */ }
+  };
+
+  const revertirPlantilla = () => {
+    const servidor = formServidor.current;
+    const plantillaServidor = servidor?.planillaCosto ?? "";
+    if (form.planillaCosto === plantillaServidor) return;
+    const rechazada = plantillasData.find((p) => p._id === form.planillaCosto);
+    const precioDeLaRechazada = rechazada?.precioFinal != null && form.precio === rechazada.precioFinal.toString();
+    const revertido = {
+      ...form,
+      planillaCosto: plantillaServidor,
+      ...(precioDeLaRechazada ? { precio: servidor?.precio ?? "" } : {}),
+    };
+    setForm(revertido);
+    setPlantillaSeleccionada(plantillasData.find((p) => p._id === plantillaServidor) || null);
+    guardarBorrador(revertido);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -156,14 +214,30 @@ export const ItemAddProduct = ({ productId }) => {
     }
 
     let result;
-    if (productId) {
-      // Modo edición
-      result = await updateProduct(productId, formData, true);
-    } else {
-      // Modo creación
-      result = await addProduct(formData, true);
+    setLoading(true);
+    try {
+      const res = productId
+        ? await updateProduct(productId, formData, true) // Modo edición
+        : await createProduct(formData, true); // Modo creación
+      result = res.data;
+      invalidateProductsCache();
+    } catch (err) {
+      // Ej: 409 si la plantilla ya es de otro producto. La plantilla vuelve a la del
+      // servidor (y el precio, si lo había completado la plantilla rechazada); el resto
+      // de los cambios queda en el borrador.
+      revertirPlantilla();
+      toast({
+        title: "No se pudo guardar",
+        description: mensajeDeError(err),
+        status: "error",
+        duration: 6000,
+        isClosable: true,
+      });
+      return;
+    } finally {
+      setLoading(false);
     }
-    
+
     if (result) {
       sessionStorage.removeItem(draftKey);
       // Actualizar las imágenes actuales con las devueltas por el servidor
@@ -194,14 +268,6 @@ export const ItemAddProduct = ({ productId }) => {
         modelo: "",
         precio: "",
         descripcion: "",
-      });
-    } else {
-      toast({
-        title: "Error",
-        description: error,
-        status: "error",
-        duration: 3000,
-        isClosable: true,
       });
     }
   };
@@ -295,12 +361,19 @@ export const ItemAddProduct = ({ productId }) => {
               onChange={(e) => handlePlantillaChange(e.target.value)}
               isLoading={loadingPlantillas}
             >
-              {plantillasData.map((plantilla) => (
-                <option key={plantilla._id} value={plantilla._id}>
-                  {plantilla.nombre} - ${plantilla.precioFinal || plantilla.costoTotal || 'N/A'}
-                </option>
-              ))}
+              {plantillasData.map((plantilla) => {
+                const dueno = duenoDePlantilla.get(plantilla._id);
+                return (
+                  <option key={plantilla._id} value={plantilla._id} disabled={!!dueno}>
+                    {plantilla.nombre} - ${plantilla.precioFinal || plantilla.costoTotal || 'N/A'}
+                    {dueno ? ` (usada por ${dueno})` : ""}
+                  </option>
+                );
+              })}
             </Select>
+            <FormHelperText>
+              Cada plantilla se usa en un solo producto. Las que ya tiene otro aparecen deshabilitadas.
+            </FormHelperText>
           </FormControl>
 
           {/* Información de la plantilla seleccionada */}
