@@ -50,6 +50,7 @@ import { useConfiguracion } from "../../hooks/configuracion/useConfiguracion.js"
 import { updateConfiguracion } from "../../services/configuracion.service.js";
 import { MERCADO_LIBRE_PLANS, buildDefaultPlataformasConfig } from "../../constants/platformPricing.js";
 import { FiTrash2, FiEdit2, FiCheck, FiX } from "react-icons/fi";
+import { BotVentasSection } from "./BotVentasSection.jsx";
 
 const formatDateTime = (value) => {
   if (!value) return null;
@@ -423,6 +424,9 @@ export const ConfiguracionView = () => {
       )}
 
       <PerfilNegocioSection />
+
+      {/* Solo admin: el back también lo exige (requireRole). */}
+      {isAdmin && <BotVentasSection />}
 
       <PlataformasSection />
 
