@@ -3,6 +3,7 @@ import {
   FormLabel,
   FormHelperText,
   Input,
+  Switch,
   Stack,
   Button,
   Textarea,
@@ -34,10 +35,29 @@ const resolveImageUrl = (imgPath) => {
   return imgPath.startsWith("http") ? imgPath : `${BASE_URL}${imgPath}`;
 };
 
-// Un borrador solo es válido si tiene algún campo con contenido. Así evitamos
+// Formulario vacío, con los defaults del bot de ventas (iguales a los del backend).
+const FORM_VACIO = {
+  nombre: "",
+  catalogo: "",
+  modelo: "",
+  precio: "",
+  stock: "",
+  descripcion: "",
+  planillaCosto: "", // Relación con plantilla
+  descripcionBot: "",
+  variante: "",
+  diasEntregaConStock: "2",
+  diasFabricacion: "",
+  visibleEnBot: true,
+};
+
+// Un borrador solo es válido si algún campo difiere del formulario vacío. Así evitamos
 // que un borrador vacío (ej: el que queda tras guardar) pise los datos cargados.
 const draftTieneContenido = (f) =>
-  !!f && Object.values(f).some((v) => String(v ?? "").trim() !== "");
+  !!f &&
+  Object.entries(f).some(
+    ([k, v]) => String(v ?? "").trim() !== String(FORM_VACIO[k] ?? "").trim()
+  );
 
 // Dos formularios con los mismos valores (comparados como texto, como viajan en el FormData).
 const mismoForm = (a, b) =>
@@ -53,15 +73,7 @@ const mensajeDeError = (err) =>
   "No se pudo guardar el producto. Probá de nuevo.";
 
 export const ItemAddProduct = ({ productId }) => {
-  const [form, setForm] = useState({
-    nombre: "",
-    catalogo: "",
-    modelo: "",
-    precio: "",
-    stock:"",
-    descripcion: "",
-    planillaCosto: "", // Nueva relación con plantilla
-  });
+  const [form, setForm] = useState(FORM_VACIO);
   
   // Hook para obtener todas las plantillas
   const { plantillasData, loading: loadingPlantillas } = useGetAllPlantillas();
@@ -110,7 +122,7 @@ export const ItemAddProduct = ({ productId }) => {
       const raw = sessionStorage.getItem(draftKey);
       if (!raw) return;
       const draft = JSON.parse(raw);
-      if (draftTieneContenido(draft.form)) setForm(draft.form);
+      if (draftTieneContenido(draft.form)) setForm({ ...FORM_VACIO, ...draft.form });
     } catch { /* borrador corrupto, ignorar */ }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Cargar datos si es edición
@@ -126,8 +138,14 @@ export const ItemAddProduct = ({ productId }) => {
           modelo: res.data.modelo,
           precio: precioCalculado?.toString() || "",
           stock: res.data.stock,
-          descripcion: res.data.descripcion,
+          descripcion: res.data.descripcion ?? "",
           planillaCosto: res.data.planillaCosto?._id || "", // Cargar ID de plantilla si existe
+          // Bot de ventas: los productos viejos no tienen estos campos → defaults.
+          descripcionBot: res.data.descripcionBot ?? "",
+          variante: res.data.variante ?? "",
+          diasEntregaConStock: String(res.data.diasEntregaConStock ?? FORM_VACIO.diasEntregaConStock),
+          diasFabricacion: res.data.diasFabricacion == null ? "" : String(res.data.diasFabricacion),
+          visibleEnBot: res.data.visibleEnBot ?? true,
         };
         formServidor.current = cargado;
         setForm(cargado);
@@ -262,13 +280,7 @@ export const ItemAddProduct = ({ productId }) => {
         navigate("/productos");
       }, 1000);
       
-      setForm({
-        nombre: "",
-        catalogo: "",
-        modelo: "",
-        precio: "",
-        descripcion: "",
-      });
+      setForm(FORM_VACIO);
     }
   };
 
@@ -445,12 +457,89 @@ export const ItemAddProduct = ({ productId }) => {
               onChange={handleChange}
             />
           </FormControl>
+
+          <Divider />
+          <Box>
+            <Heading size="sm">Bot de ventas</Heading>
+            <Text fontSize="sm" color={infoMuted}>
+              Cómo ve este producto el bot que atiende a los clientes por chat.
+            </Text>
+          </Box>
+          <FormControl display="flex" alignItems="center" flexWrap="wrap">
+            <FormLabel htmlFor="visibleEnBot" mb={0}>
+              Visible en el bot
+            </FormLabel>
+            <Switch
+              id="visibleEnBot"
+              colorScheme="teal"
+              isChecked={form.visibleEnBot}
+              onChange={(e) => setForm((prev) => ({ ...prev, visibleEnBot: e.target.checked }))}
+            />
+            <FormHelperText w="100%">
+              Si lo apagás, el bot no lo ofrece (sigue activo en Costify).
+            </FormHelperText>
+          </FormControl>
+          <FormControl>
+            <FormLabel>Descripción para clientes</FormLabel>
+            <Textarea
+              name="descripcionBot"
+              placeholder="Ej: Mesa ratona de hierro y madera maciza, 90 x 50 cm"
+              value={form.descripcionBot}
+              onChange={handleChange}
+              maxLength={1000}
+            />
+            <FormHelperText>Lo que lee el cliente. Si queda vacío, se usa la descripción.</FormHelperText>
+          </FormControl>
+          <FormControl>
+            <FormLabel>Variante</FormLabel>
+            <Input
+              type="text"
+              name="variante"
+              placeholder="Ej: paraíso"
+              value={form.variante}
+              onChange={handleChange}
+              maxLength={50}
+            />
+            <FormHelperText>Madera o terminación (ej: paraíso, pino).</FormHelperText>
+          </FormControl>
+          <Stack direction={{ base: "column", md: "row" }} spacing={4}>
+            <FormControl>
+              <FormLabel>Días para despachar con stock</FormLabel>
+              <Input
+                type="number"
+                name="diasEntregaConStock"
+                min={0}
+                max={365}
+                step={1}
+                value={form.diasEntregaConStock}
+                onChange={handleChange}
+              />
+              <FormHelperText>Días para despachar si hay stock (0 o 1 = inmediato).</FormHelperText>
+            </FormControl>
+            <FormControl>
+              <FormLabel>Días de fabricación</FormLabel>
+              <Input
+                type="number"
+                name="diasFabricacion"
+                min={0}
+                max={365}
+                step={1}
+                placeholder="Sin informar"
+                value={form.diasFabricacion}
+                onChange={handleChange}
+              />
+              <FormHelperText>Días para fabricarlo a pedido si no hay stock.</FormHelperText>
+            </FormControl>
+          </Stack>
+          <Divider />
+
           <FormControl>
             <FormLabel>Imágenes</FormLabel>
             <input
               id="file-upload"
               type="file"
               name="imagenes"
+              accept="image/jpeg,image/png,image/webp"
               multiple
               style={{ display: "none" }}
               onChange={handleFileChange}
