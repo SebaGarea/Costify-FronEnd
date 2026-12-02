@@ -13,8 +13,8 @@ export const useAddVenta = () => {
       const response = await createVenta(form);
       return response;
     } catch (error) {
-      setError(error.response?.data?.error || "Error al agregar la venta");
-      return false;
+      setError(error.response?.data?.mensaje || error.response?.data?.error || "Error al agregar la venta");
+      throw error; // el formulario muestra el motivo (p. ej. stock insuficiente)
     } finally {
       setLoading(false);
     }
