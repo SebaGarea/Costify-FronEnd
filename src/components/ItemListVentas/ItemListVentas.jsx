@@ -23,6 +23,7 @@ import {
   Textarea,
   VStack,
   useColorModeValue,
+  useToast,
 } from "@chakra-ui/react";
 import { AiOutlineFileSearch } from "react-icons/ai";
 import { GiFactory } from "react-icons/gi";
@@ -130,6 +131,7 @@ export const ItemListVentas = () => {
   const navigate = useNavigate();
   const { removeVenta, loading: deleting } = useDeleteVenta();
   const { updateVenta } = useUpdateVentas();
+  const toast = useToast();
   const [deletingId, setDeletingId] = useState(null);
   const [markingPaidId, setMarkingPaidId] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -450,6 +452,11 @@ export const ItemListVentas = () => {
     } catch (e) {
       patchVentaLocal(venta._id, { estado: prevEstado });
       console.error("Error actualizando estado de venta:", e);
+      toast({
+        status: "error",
+        title: "No se pudo cambiar el estado",
+        description: e?.response?.data?.mensaje || e?.response?.data?.error || e?.message,
+      });
     }
   };
 
