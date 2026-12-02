@@ -2,7 +2,7 @@ import {
   Box, Heading, VStack, HStack, FormControl, FormLabel, Input,
   Textarea, Button, InputGroup, InputLeftAddon, useToast,
   useColorModeValue, Text,
-  Select
+  Select, Checkbox
 } from "@chakra-ui/react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -52,6 +52,7 @@ export const ItemAddVenta = () => {
     plantillaId: "",
     plantillaNombre: "",
     cantidad: 1,
+    descontarStock: true, // descuenta lo que haya en stock; lo que falta se fabrica
     precioManual: "",
     precioUnitario: "",
     descripcion: "",
@@ -105,6 +106,18 @@ export const ItemAddVenta = () => {
 
   const productOptions = Array.isArray(productsData) ? productsData : [];
   const selectedProduct = productOptions.find((p) => p._id === form.productoId);
+  // Stock: en una venta ya guardada, lo que ella misma descontó vuelve a estar
+  // disponible para ella (si sigue siendo el mismo producto).
+  const [stockOriginal, setStockOriginal] = useState({ productoId: "", unidades: 0 });
+  const stockDisponible = selectedProduct
+    ? Number(selectedProduct.stock || 0) +
+      (stockOriginal.productoId === selectedProduct._id ? stockOriginal.unidades : 0)
+    : 0;
+  const cantidadNum = Number(form.cantidad || 0);
+  const descontarStock = selectedProduct ? form.descontarStock !== false : false;
+  const stockNoAlcanza = descontarStock && cantidadNum > stockDisponible;
+  const aFabricar = stockNoAlcanza ? cantidadNum - stockDisponible : 0;
+
   const plantillasOptions = Array.isArray(plantillasData) ? plantillasData : [];
   const selectedPlantilla = plantillasOptions.find((p) => p._id === form.plantillaId);
   const plantillaCostoBase = selectedPlantilla
@@ -167,6 +180,7 @@ export const ItemAddVenta = () => {
       ...prev,
       productoNombre: nombreModelo,
       productoId: producto._id,
+      descontarStock: prev.productoId === producto._id ? prev.descontarStock : true,
       precioManual: "",
       precioUnitario:
         prev.productoId === producto._id
@@ -271,6 +285,7 @@ export const ItemAddVenta = () => {
       productoId: isManualProduct ? undefined : form.productoId,
       productoNombre: form.productoNombre.trim(),
       cantidad: Number(form.cantidad || 0),
+      descontarStock: isManualProduct ? false : descontarStock,
       descripcion: form.descripcion.trim(),
       valorEnvio: Number(form.valorEnvio || 0),
       seña: Number(form.seña || 0),
@@ -288,14 +303,25 @@ export const ItemAddVenta = () => {
         await updateVenta(ventaId, payload);
         toast({ status: "success", title: "Venta actualizada" });
       } else {
-        const ok = await addVenta(payload);
-        if (!ok) throw new Error("No se pudo crear la venta");
-        toast({ status: "success", title: "Venta creada" });
+        await addVenta(payload);
+        toast({
+          status: "success",
+          title: "Venta creada",
+          description: aFabricar > 0
+            ? stockDisponible > 0
+              ? `Se descontaron ${stockDisponible} del stock y hay que fabricar ${aFabricar}.`
+              : `No había stock: hay que fabricar ${aFabricar}.`
+            : undefined,
+        });
       }
       sessionStorage.removeItem(draftKey);
       navigate("/ventas");
     } catch (err) {
-      toast({ status: "error", title: err.message || "Error al guardar" });
+      toast({
+        status: "error",
+        title: "No se pudo guardar la venta",
+        description: err.response?.data?.mensaje || err.response?.data?.error || err.message,
+      });
     }
   };
 
@@ -325,6 +351,7 @@ export const ItemAddVenta = () => {
           plantillaId: v.plantilla?._id || v.plantilla || "",
           plantillaNombre: v.plantilla?.nombre || prev.plantillaNombre,
           cantidad: v.cantidad || 1,
+          descontarStock: Boolean(v.descuentaStock),
           descripcion: v.descripcion || v.descripcionVenta || "",
           valorEnvio: v.valorEnvio ?? "",
           seña: v.seña ?? "",
@@ -333,6 +360,10 @@ export const ItemAddVenta = () => {
           precioUnitario: precioUnitarioVenta,
           fechaLimite: fmt(v.fechaLimite),
         }));
+        setStockOriginal({
+          productoId: v.producto?._id || v.producto || "",
+          unidades: Number(v.stockDescontado || 0),
+        });
         if (v.plantilla?.nombre) {
           setSearchPlantilla(v.plantilla.nombre);
         }
@@ -446,6 +477,33 @@ export const ItemAddVenta = () => {
                 Precio catálogo actualizado: {formatCurrency(precioCatalogoActual ?? 0)} · Precio fijado para esta venta: {formatCurrency(precioUnit)}
                 {selectedProduct.planillaCosto ? " · Tiene planilla asociada" : ""}
               </Text>
+            )}
+            {selectedProduct && (
+              <Box mt={2}>
+                <Checkbox
+                  isChecked={descontarStock}
+                  onChange={(e) => setForm((prev) => ({ ...prev, descontarStock: e.target.checked }))}
+                  colorScheme="teal"
+                >
+                  <Text as="span" fontSize="sm">
+                    Descontar del stock{" "}
+                    <Text as="span" color={muted}>
+                      (hay {stockDisponible} {stockDisponible === 1 ? "unidad" : "unidades"})
+                    </Text>
+                  </Text>
+                </Checkbox>
+                {stockNoAlcanza ? (
+                  <Text fontSize="xs" color="orange.400" mt={1} fontWeight="medium">
+                    {stockDisponible > 0
+                      ? `⚠️ Stock insuficiente: se descuentan ${stockDisponible} y hay que fabricar ${aFabricar}.`
+                      : `⚠️ No hay stock: se va a fabricar (${aFabricar} ${aFabricar === 1 ? "unidad" : "unidades"}).`}
+                  </Text>
+                ) : !descontarStock ? (
+                  <Text fontSize="xs" color={muted} mt={1}>
+                    No toca el stock.
+                  </Text>
+                ) : null}
+              </Box>
             )}
           </FormControl>
           <FormControl flex="1" minW={{ base: "100%", md: "260px" }} position="relative">
