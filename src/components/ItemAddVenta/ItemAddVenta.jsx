@@ -52,7 +52,7 @@ export const ItemAddVenta = () => {
     plantillaId: "",
     plantillaNombre: "",
     cantidad: 1,
-    descontarStock: null, // null = automático (descuenta si alcanza el stock)
+    descontarStock: true, // descuenta lo que haya en stock; lo que falta se fabrica
     precioManual: "",
     precioUnitario: "",
     descripcion: "",
@@ -114,10 +114,9 @@ export const ItemAddVenta = () => {
       (stockOriginal.productoId === selectedProduct._id ? stockOriginal.unidades : 0)
     : 0;
   const cantidadNum = Number(form.cantidad || 0);
-  const descontarStock = selectedProduct
-    ? form.descontarStock ?? stockDisponible >= cantidadNum
-    : false;
+  const descontarStock = selectedProduct ? form.descontarStock !== false : false;
   const stockNoAlcanza = descontarStock && cantidadNum > stockDisponible;
+  const aFabricar = stockNoAlcanza ? cantidadNum - stockDisponible : 0;
 
   const plantillasOptions = Array.isArray(plantillasData) ? plantillasData : [];
   const selectedPlantilla = plantillasOptions.find((p) => p._id === form.plantillaId);
@@ -181,7 +180,7 @@ export const ItemAddVenta = () => {
       ...prev,
       productoNombre: nombreModelo,
       productoId: producto._id,
-      descontarStock: prev.productoId === producto._id ? prev.descontarStock : null,
+      descontarStock: prev.productoId === producto._id ? prev.descontarStock : true,
       precioManual: "",
       precioUnitario:
         prev.productoId === producto._id
@@ -272,14 +271,6 @@ export const ItemAddVenta = () => {
       toast({ status: "warning", title: "La cantidad debe ser mayor a 0" });
       return;
     }
-    if (stockNoAlcanza) {
-      toast({
-        status: "warning",
-        title: "No alcanza el stock",
-        description: `Quedan ${stockDisponible}. Bajá la cantidad o destildá "Descontar del stock".`,
-      });
-      return;
-    }
     if (Number(form.seña) > valorTotal) {
       toast({ status: "warning", title: "La seña no puede superar el total" });
       return;
@@ -313,7 +304,15 @@ export const ItemAddVenta = () => {
         toast({ status: "success", title: "Venta actualizada" });
       } else {
         await addVenta(payload);
-        toast({ status: "success", title: "Venta creada" });
+        toast({
+          status: "success",
+          title: "Venta creada",
+          description: aFabricar > 0
+            ? stockDisponible > 0
+              ? `Se descontaron ${stockDisponible} del stock y hay que fabricar ${aFabricar}.`
+              : `No había stock: hay que fabricar ${aFabricar}.`
+            : undefined,
+        });
       }
       sessionStorage.removeItem(draftKey);
       navigate("/ventas");
@@ -494,12 +493,14 @@ export const ItemAddVenta = () => {
                   </Text>
                 </Checkbox>
                 {stockNoAlcanza ? (
-                  <Text fontSize="xs" color="red.400" mt={1}>
-                    No alcanza: la venta necesita {cantidadNum} y hay {stockDisponible}. Si se fabrica a pedido, destildalo.
+                  <Text fontSize="xs" color="orange.400" mt={1} fontWeight="medium">
+                    {stockDisponible > 0
+                      ? `⚠️ Stock insuficiente: se descuentan ${stockDisponible} y hay que fabricar ${aFabricar}.`
+                      : `⚠️ No hay stock: se va a fabricar (${aFabricar} ${aFabricar === 1 ? "unidad" : "unidades"}).`}
                   </Text>
                 ) : !descontarStock ? (
                   <Text fontSize="xs" color={muted} mt={1}>
-                    Se fabrica a pedido: no toca el stock.
+                    No toca el stock.
                   </Text>
                 ) : null}
               </Box>
