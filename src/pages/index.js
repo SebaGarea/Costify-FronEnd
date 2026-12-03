@@ -21,3 +21,4 @@ export * from './Perfil.jsx';
 export * from './Tareas.jsx';
 export * from './Asistente.jsx';
 export * from './Caja.jsx';
+export * from './BotCatalogo.jsx';
