@@ -31,6 +31,7 @@ import {
   FiMenu,
   FiChevronDown,
   FiCheckSquare,
+  FiMessageCircle,
 } from "react-icons/fi";
 import { FaHammer, FaRobot, FaCashRegister } from "react-icons/fa";
 import { PiAlignLeftDuotone } from "react-icons/pi";
@@ -48,6 +49,8 @@ const LinkItems = [
   { name: "Lista de Compras", icon: CiViewList, to: "/lista-compras" },
   { name: "Tareas", icon: FiCheckSquare, to: "/tareas" },
   { name: "Asistente IA", icon: FaRobot, to: "/asistente" },
+  // Bot de ventas: por ahora el catálogo; después también la bandeja de conversaciones.
+  { name: "Bot de ventas", icon: FiMessageCircle, to: "/bot/catalogo", activoEn: "/bot" },
 ];
 
 export const SidebarWithHeader = ({ children }) => {
@@ -118,7 +121,7 @@ const SidebarContent = ({ onClose, ...rest }) => {
       </Flex>
 
       {LinkItems.map((link) => (
-        <NavItem key={link.name} icon={link.icon} to={link.to} onClose={onClose}>
+        <NavItem key={link.name} icon={link.icon} to={link.to} activoEn={link.activoEn} onClose={onClose}>
           {link.name}
         </NavItem>
       ))}
@@ -126,9 +129,9 @@ const SidebarContent = ({ onClose, ...rest }) => {
   );
 };
 
-const NavItem = ({ icon, children, to, onClose, ...rest }) => {
+const NavItem = ({ icon, children, to, activoEn, onClose, ...rest }) => {
   const { pathname } = useLocation();
-  const isActive = to === "/" ? pathname === "/" : pathname.startsWith(to);
+  const isActive = to === "/" ? pathname === "/" : pathname.startsWith(activoEn || to);
 
   return (
     <Box

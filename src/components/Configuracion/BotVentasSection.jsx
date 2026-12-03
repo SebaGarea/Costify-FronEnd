@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import {
   Alert,
   AlertDescription,
@@ -147,6 +148,9 @@ export const BotVentasSection = () => {
           Lo que el bot les contesta a los clientes por chat. Esta información la ve el cliente: no pongas
           costos ni datos internos (para eso está el perfil del negocio).
         </Text>
+        <Button as={RouterLink} to="/bot/catalogo" size="sm" variant="link" colorScheme="teal" mt={2}>
+          Completar los datos de cada producto en el Catálogo del bot →
+        </Button>
       </CardHeader>
       <CardBody pt={0}>
         {cargando ? (

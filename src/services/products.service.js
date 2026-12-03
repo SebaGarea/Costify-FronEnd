@@ -35,3 +35,12 @@ export async function updateProduct(id, productData, isFormData = false) {
 export async function deleteProduct(id) {
   return await api.delete(`/api/productos/${id}`);
 }
+// Catálogo del bot de ventas: cada producto con lo que le falta y cómo lo ve el cliente.
+export async function getCatalogoBot() {
+  return await api.get("/api/productos/bot/catalogo");
+}
+
+// Guarda solo los campos del bot (JSON, sin tocar imágenes ni el resto del producto).
+export async function updateProductoBot(id, camposBot) {
+  return await api.put(`/api/productos/${id}`, camposBot);
+}
