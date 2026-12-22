@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Container,
@@ -6,16 +6,12 @@ import {
   Text,
   Image,
   Flex,
-  VStack,
   Button,
   Heading,
   SimpleGrid,
-  StackDivider,
   useColorModeValue,
-  Center,
   HStack,
   Badge,
-  Divider,
   useDisclosure,
   Modal,
   ModalOverlay,
@@ -23,15 +19,20 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
-  Alert,
-  Toast,
   useToast,
   Wrap,
   WrapItem,
+  Collapse,
+  IconButton,
+  Accordion,
+  AccordionItem,
+  AccordionButton,
+  AccordionPanel,
+  AccordionIcon,
+  Tooltip,
 } from "@chakra-ui/react";
-import { FcMoneyTransfer, FcSettings } from "react-icons/fc";
 import { GoArrowLeft } from "react-icons/go";
-import { MdDeleteForever } from "react-icons/md";
+import { FiChevronLeft, FiChevronRight, FiEdit2, FiFileText, FiTrash2 } from "react-icons/fi";
 import { useDeleteProduct } from "../../hooks/index.js";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -39,6 +40,7 @@ import {
   getNubePrices,
 } from "../../constants/platformPricing.js";
 import { useConfiguracion } from "../../hooks/configuracion/useConfiguracion.js";
+import { StockPanel } from "./StockPanel.jsx";
 
 const formatPrice = (value) => {
   const amount = Number(value) || 0;
@@ -50,7 +52,32 @@ const formatPrice = (value) => {
   }).format(amount);
 };
 
-export const ItemDetailProduct = ({ products }) => {
+// Descripción plegable: muestra unas líneas y "Ver más" si es larga.
+const Descripcion = ({ texto, color }) => {
+  const [abierta, setAbierta] = useState(false);
+  if (!texto) return null;
+  const larga = texto.length > 220 || texto.split("\n").length > 3;
+  return (
+    <Box>
+      <Collapse startingHeight={larga ? 72 : undefined} in={abierta || !larga} animateOpacity>
+        <Text color={color} fontSize="md" lineHeight="1.6" whiteSpace="pre-line">
+          {texto}
+        </Text>
+      </Collapse>
+      {larga && (
+        <Button size="sm" variant="link" colorScheme="teal" mt={2} onClick={() => setAbierta((v) => !v)}>
+          {abierta ? "Ver menos" : "Ver más"}
+        </Button>
+      )}
+    </Box>
+  );
+};
+
+export const ItemDetailProduct = ({ products: productoInicial }) => {
+  // Copia local: el ajuste de stock la actualiza sin recargar la página.
+  const [products, setProducts] = useState(productoInicial);
+  useEffect(() => setProducts(productoInicial), [productoInicial]);
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const imagenes =
     products.imagenes && Array.isArray(products.imagenes)
@@ -147,232 +174,158 @@ export const ItemDetailProduct = ({ products }) => {
     }
   };
 
+  const cardBg = useColorModeValue("white", "gray.800");
+  const cardBorder = useColorModeValue("gray.200", "gray.700");
+  const muted = useColorModeValue("gray.600", "gray.400");
+  const fotoBg = useColorModeValue("gray.100", "gray.900");
+  const precioColor = useColorModeValue("teal.600", "teal.300");
+  const totalStock = Number(products?.stock || 0);
+
   return (
-    <Container maxW={"7xl"}>
-      <Box>
-        <Button leftIcon={<GoArrowLeft />} as={Link} to={"/productos"}>
-          Volver a Productos
+    <Container maxW="6xl" py={{ base: 4, md: 6 }}>
+      {/* Barra superior: volver y acciones */}
+      <Flex justify="space-between" align="center" gap={3} mb={{ base: 4, md: 6 }} wrap="wrap">
+        <Button leftIcon={<GoArrowLeft />} as={Link} to="/productos" variant="ghost" size="sm">
+          Productos
         </Button>
-      </Box>
-      <SimpleGrid
-        columns={{ base: 1, lg: 2 }}
-        spacing={{ base: 8, md: 10 }}
-        py={{ base: 18, md: 24 }}
-      >
-        <Flex direction="column" align="center">
-          {imagenes.length > 0 && (
-            <>
-              <Image
-                rounded={"md"}
-                alt={"product image"}
-                src={resolveImageUrl(imagenes[currentIndex])}
-                fit={"cover"}
-                align={"center"}
-                w={"100%"}
-                h={{ base: "100%", sm: "400px", lg: "500px" }}
-                mb={2}
-              />
-              {imagenes.length > 1 && (
-                <HStack justify="center" spacing={2} mb={2}>
-                  <Button size="sm" onClick={handlePrev}>
-                    &lt;
-                  </Button>
-                  <Text fontSize="sm">
-                    {currentIndex + 1} / {imagenes.length}
-                  </Text>
-                  <Button size="sm" onClick={handleNext}>
-                    &gt;
-                  </Button>
-                </HStack>
-              )}
-              {imagenes.length > 1 && (
-                <HStack justify="center" spacing={1}>
-                  {imagenes.map((img, idx) => (
-                    <Image
-                      key={img}
-                      src={resolveImageUrl(img)}
-                      alt={`miniatura-${idx}`}
-                      boxSize="40px"
-                      objectFit="cover"
-                      border={
-                        idx === currentIndex
-                          ? "2px solid #319795"
-                          : "1px solid #ccc"
-                      }
-                      borderRadius="md"
-                      cursor="pointer"
-                      onClick={() => handleSelect(idx)}
-                      opacity={idx === currentIndex ? 1 : 0.6}
-                      transition="opacity 0.2s"
-                    />
-                  ))}
-                </HStack>
-              )}
-            </>
-          )}
-        </Flex>
-        <Stack spacing={{ base: 6, md: 10 }}>
-          <Box as={"header"}>
-            <Heading
-              textAlign="center"
-              lineHeight={1.1}
-              fontWeight={600}
-              fontSize={{ base: "2xl", sm: "4xl", lg: "5xl" }}
-            >
-              {products.nombre}
-            </Heading>
-            <Box
-              textAlign="center"
-              color={useColorModeValue("gray.600", "gray.400")}
-              fontWeight={500}
-              fontSize={"lg"}
-              mt={3}
-              as="span"
-              display="block"
-            >
-              {products.modelo}
-            </Box>
-            <Box
-              textAlign="center"
-              color={useColorModeValue("teal.600", "teal.300")}
-              fontWeight={700}
-              fontSize={"3xl"}
-              fontFamily="heading"
-              mt={3}
-              as="span"
-              display="block"
-              className="tnum"
-            >
-              <Flex alignItems="center" justifyContent="center" display="inline-flex">
-                ${precioCalculado.toLocaleString()}
-                <Box as="span" ml={4}>
-                  <FcMoneyTransfer />
-                </Box>
-              </Flex>
-            </Box>
-            {/* <Box
-              textAlign="center"
-              color={useColorModeValue("gray.900", "gray.100")}
-              fontWeight={400}
-              fontSize={"2xl"}
-              mt={3}
-              as="span"
-              display="block"
-            >
-              <Flex alignItems="center" justifyContent="center" display="inline-flex">
-                {products.stock} unidades en Stock
-              </Flex>
-            </Box> */}
-          </Box>
-          <Stack spacing={3} align="center">
+        <HStack spacing={2}>
+          <Tooltip label={plantillaLink ? "Ver plantilla de costos" : "Este producto no tiene una plantilla asociada"}>
             <Button
               as={plantillaLink ? Link : undefined}
               to={plantillaLink ?? undefined}
-              rounded={"lg"}
-              w={{ base: "100%", md: "75%" }}
-              size={"md"}
-              colorScheme="teal"
+              size="sm"
               variant="outline"
+              colorScheme="teal"
+              leftIcon={<FiFileText />}
               isDisabled={!plantillaLink}
-              title={
-                plantillaLink
-                  ? "Ver plantilla de costos"
-                  : "Este producto no tiene una plantilla asociada"
-              }
             >
               Ver planilla
             </Button>
-            <Button
-              as={Link}
-              to={`/productos/update/${products._id}`}
-              rightIcon={<FcSettings size={20} />}
-              rounded={"lg"}
-              w={{ base: "100%", md: "75%" }}
-              size={"md"}
-              colorScheme="teal"
-            >
-              Modificar producto
-            </Button>
-            <Button
-              rightIcon={<MdDeleteForever size={24} />}
-              rounded={"lg"}
-              w={{ base: "100%", md: "75%" }}
-              size={"md"}
+          </Tooltip>
+          <Button as={Link} to={`/productos/update/${products._id}`} size="sm" colorScheme="teal" leftIcon={<FiEdit2 />}>
+            Modificar
+          </Button>
+          <Tooltip label="Eliminar producto">
+            <IconButton
+              size="sm"
+              variant="ghost"
               colorScheme="red"
-              variant="outline"
+              icon={<FiTrash2 />}
+              aria-label="Eliminar producto"
               isLoading={loading}
               onClick={onOpen}
-            >
-              Eliminar producto
-            </Button>
-          </Stack>
-          <Stack
-            spacing={{ base: 4, sm: 6 }}
-            direction={"column"}
-            divider={
-              <StackDivider
-                borderColor={useColorModeValue("gray.200", "gray.600")}
-              />
-            }
-          >
-            <VStack spacing={{ base: 4, sm: 6 }}>
-              <Text
-                color={useColorModeValue("gray.500", "gray.400")}
-                fontSize={"2xl"}
-                fontWeight={"300"}
-              >
-                {products.descripcion}
+            />
+          </Tooltip>
+        </HStack>
+      </Flex>
+
+      <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 8 }} alignItems="start">
+        {/* Fotos */}
+        <Box>
+          <Box position="relative" bg={fotoBg} borderRadius="xl" overflow="hidden" h={{ base: "260px", md: "360px" }}>
+            {imagenes.length > 0 ? (
+              <Image src={resolveImageUrl(imagenes[currentIndex])} alt={products.nombre} w="100%" h="100%" objectFit="contain" />
+            ) : (
+              <Flex h="100%" align="center" justify="center" color={muted} fontSize="sm">
+                Sin fotos
+              </Flex>
+            )}
+            {imagenes.length > 1 && (
+              <>
+                <IconButton
+                  icon={<FiChevronLeft />}
+                  aria-label="Foto anterior"
+                  size="sm"
+                  position="absolute"
+                  left={2}
+                  top="50%"
+                  transform="translateY(-50%)"
+                  onClick={handlePrev}
+                />
+                <IconButton
+                  icon={<FiChevronRight />}
+                  aria-label="Foto siguiente"
+                  size="sm"
+                  position="absolute"
+                  right={2}
+                  top="50%"
+                  transform="translateY(-50%)"
+                  onClick={handleNext}
+                />
+              </>
+            )}
+          </Box>
+          {imagenes.length > 1 && (
+            <HStack spacing={2} mt={3} overflowX="auto">
+              {imagenes.map((img, idx) => (
+                <Image
+                  key={img}
+                  src={resolveImageUrl(img)}
+                  alt={`Foto ${idx + 1}`}
+                  boxSize="48px"
+                  objectFit="cover"
+                  borderWidth="2px"
+                  borderColor={idx === currentIndex ? "teal.400" : "transparent"}
+                  borderRadius="md"
+                  cursor="pointer"
+                  onClick={() => handleSelect(idx)}
+                  opacity={idx === currentIndex ? 1 : 0.6}
+                  transition="opacity 0.2s"
+                />
+              ))}
+            </HStack>
+          )}
+        </Box>
+
+        {/* Datos, stock y descripción */}
+        <Stack spacing={5}>
+          <Box>
+            <HStack spacing={2} mb={2} wrap="wrap">
+              {products.catalogo && <Badge textTransform="none">{products.catalogo}</Badge>}
+              {products.modelo && <Badge textTransform="none" colorScheme="purple">{products.modelo}</Badge>}
+              {products.variante && <Badge textTransform="none" colorScheme="orange">{products.variante}</Badge>}
+              {products.activo === false && <Badge colorScheme="red">Inactivo</Badge>}
+            </HStack>
+            <Heading as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight={700} lineHeight={1.15}>
+              {products.nombre}
+            </Heading>
+            <HStack spacing={3} mt={3} align="baseline">
+              <Text fontSize="3xl" fontWeight={700} color={precioColor} className="tnum">
+                {formatPrice(precioCalculado)}
               </Text>
-            </VStack>
-          </Stack>
-          <Modal isOpen={isOpen} onClose={onClose} isCentered>
-            <ModalOverlay />
-            <ModalContent>
-              <ModalHeader>¿Eliminar producto?</ModalHeader>
-              <ModalBody>
-                ¿Estás seguro de que quieres eliminar este producto? Esta acción
-                no se puede deshacer.
-              </ModalBody>
-              <ModalFooter>
-                <Button
-                  colorScheme="red"
-                  mr={3}
-                  onClick={async () => {
-                    await handleDelete();
-                    onClose();
-                  }}
-                >
-                  Sí, eliminar
-                </Button>
-                <Button variant="ghost" onClick={onClose}>
-                  Cancelar
-                </Button>
-              </ModalFooter>
-            </ModalContent>
-          </Modal>
+              <Badge colorScheme={totalStock > 0 ? "green" : "red"} textTransform="none">
+                {totalStock > 0 ? `${totalStock} en stock` : "Sin stock"}
+              </Badge>
+            </HStack>
+          </Box>
+
+          <StockPanel producto={products} onProductoActualizado={(p) => setProducts((prev) => ({ ...prev, ...p }))} />
+
+          {products.descripcion && (
+            <Box bg={cardBg} borderWidth="1px" borderColor={cardBorder} borderRadius="xl" p={5}>
+              <Text fontWeight={700} mb={2}>Descripción</Text>
+              <Descripcion texto={products.descripcion} color={muted} />
+            </Box>
+          )}
         </Stack>
       </SimpleGrid>
-      <Box mt={{ base: 1, md: 3 }} mb={{ base: 10, md: 16 }}>
-        <Heading
-          as="h3"
-          size="lg"
-          textAlign="center"
-          color={plataformaHeadingColor}
-        >
-          Precios por Plataforma
-        </Heading>
-        <Text
-          textAlign="center"
-          fontSize="sm"
-          color={plataformaMutedColor}
-          mt={1}
-        >
-          Calculado con la configuración actual de comisiones
-        </Text>
+
+      {/* Precios por plataforma: plegado para que no ocupe lugar */}
+      <Accordion allowToggle mt={{ base: 6, md: 8 }} mb={{ base: 10, md: 16 }}>
+        <AccordionItem borderWidth="1px" borderColor={cardBorder} borderRadius="xl" bg={cardBg}>
+          <AccordionButton px={5} py={4} borderRadius="xl">
+            <Box flex="1" textAlign="left">
+              <Text fontWeight={700} color={plataformaHeadingColor}>Precios por plataforma</Text>
+              <Text fontSize="sm" color={plataformaMutedColor}>
+                Mercado Libre y Tienda Nube, con las comisiones de Configuración
+              </Text>
+            </Box>
+            <AccordionIcon />
+          </AccordionButton>
+          <AccordionPanel px={5} pb={5}>
         <Stack
           direction={{ base: "column", lg: "row" }}
           spacing={6}
-          mt={6}
           align="stretch"
         >
           <Box
@@ -470,7 +423,35 @@ export const ItemDetailProduct = ({ products }) => {
             </Stack>
           </Box>
         </Stack>
-      </Box>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
+
+          <Modal isOpen={isOpen} onClose={onClose} isCentered>
+            <ModalOverlay />
+            <ModalContent>
+              <ModalHeader>¿Eliminar producto?</ModalHeader>
+              <ModalBody>
+                ¿Estás seguro de que quieres eliminar este producto? Esta acción
+                no se puede deshacer.
+              </ModalBody>
+              <ModalFooter>
+                <Button
+                  colorScheme="red"
+                  mr={3}
+                  onClick={async () => {
+                    await handleDelete();
+                    onClose();
+                  }}
+                >
+                  Sí, eliminar
+                </Button>
+                <Button variant="ghost" onClick={onClose}>
+                  Cancelar
+                </Button>
+              </ModalFooter>
+            </ModalContent>
+          </Modal>
     </Container>
   );
 };

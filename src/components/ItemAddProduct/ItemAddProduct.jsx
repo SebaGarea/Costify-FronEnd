@@ -28,6 +28,15 @@ import {
 import { useItems, invalidateProductsCache } from "../../hooks/productos/useItems.js";
 import { useGetAllPlantillas } from "../../hooks/index.js";
 import { useNavigate } from "react-router-dom";
+import { VariantesEditor } from "./VariantesEditor.jsx";
+
+// Variantes como viajan al backend (JSON dentro del FormData).
+const variantesParaEnviar = (lista) =>
+  lista.map((v) => ({
+    ...(v._id ? { _id: v._id } : {}),
+    nombre: String(v.nombre || "").trim(),
+    ...(v._id ? {} : { stock: Number(v.stock) > 0 ? Math.trunc(Number(v.stock)) : 0 }),
+  }));
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 const resolveImageUrl = (imgPath) => {
@@ -93,6 +102,9 @@ export const ItemAddProduct = ({ productId }) => {
   // Lo que hay guardado en el servidor (en edición): un borrador igual a esto no es un cambio.
   const formServidor = useRef(null);
   const [imagenes, setImagenes] = useState([]);
+  // Variantes con stock propio. Van aparte del formulario (no entran en el borrador).
+  const [variantes, setVariantes] = useState([]);
+  const variantesServidor = useRef("[]");
   const [imagenesActuales, setImagenesActuales] = useState([]);
   const isDraftLoaded = useRef(!productId);
   const draftKey = `product_draft_${productId || "new"}`;
@@ -149,6 +161,9 @@ export const ItemAddProduct = ({ productId }) => {
         };
         formServidor.current = cargado;
         setForm(cargado);
+        const vars = (res.data.variantes || []).map((v) => ({ _id: v._id, nombre: v.nombre, stock: v.stock ?? 0 }));
+        setVariantes(vars);
+        variantesServidor.current = JSON.stringify(variantesParaEnviar(vars));
         // Emparejar cada imagen con su publicId de Cloudinary (por índice) para
         // poder borrar una sola sin afectar al resto.
         const urls = res.data.imagenes || [];
@@ -216,10 +231,21 @@ export const ItemAddProduct = ({ productId }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const listaVariantes = variantesParaEnviar(variantes);
+    if (listaVariantes.some((v) => !v.nombre)) {
+      toast({ title: "Falta el nombre de una variante", description: "Completalo o quitá esa fila.", status: "warning", duration: 4000, isClosable: true });
+      return;
+    }
     const formData = new FormData();
     Object.entries(form).forEach(([key, value]) => {
+      // Editando, el stock no viaja: se ajusta desde Ver detalle.
+      if (productId && key === "stock") return;
       formData.append(key, value);
     });
+    const variantesJson = JSON.stringify(listaVariantes);
+    if (productId ? variantesJson !== variantesServidor.current : listaVariantes.length > 0) {
+      formData.append("variantes", variantesJson);
+    }
     imagenes.forEach((img) => {
       formData.append("imagenes", img);
     });
@@ -437,17 +463,30 @@ export const ItemAddProduct = ({ productId }) => {
               required
             />
           </FormControl>
-          <FormControl>
-            <FormLabel>Stock</FormLabel>
-            <Input
-              type="number"
-              name="stock"
-              placeholder="Stock"
-              value={form.stock}
-              onChange={handleChange}
-              required
-            />
-          </FormControl>
+          {variantes.length === 0 && (
+            <FormControl>
+              <FormLabel>Stock</FormLabel>
+              <Input
+                type="number"
+                name="stock"
+                placeholder="Stock"
+                value={form.stock}
+                onChange={handleChange}
+                isReadOnly={Boolean(productId)}
+                required={!productId}
+                min={0}
+              />
+              {productId && (
+                <FormHelperText>El stock se ajusta desde Ver detalle, con + y −.</FormHelperText>
+              )}
+            </FormControl>
+          )}
+          <VariantesEditor
+            variantes={variantes}
+            onChange={setVariantes}
+            esEdicion={Boolean(productId)}
+            stockSinVariantes={form.stock}
+          />
           <FormControl>
             <FormLabel>Descripción</FormLabel>
             <Textarea

@@ -44,3 +44,13 @@ export async function getCatalogoBot() {
 export async function updateProductoBot(id, camposBot) {
   return await api.put(`/api/productos/${id}`, camposBot);
 }
+
+// Ajuste rápido de stock: { delta } suma o resta, { valor } fija el número.
+// varianteId es obligatorio si el producto tiene variantes.
+export async function ajustarStockProducto(id, { delta, valor, varianteId } = {}) {
+  return await api.patch(`/api/productos/${id}/stock`, {
+    ...(delta !== undefined ? { delta } : {}),
+    ...(valor !== undefined ? { valor } : {}),
+    ...(varianteId ? { varianteId } : {}),
+  });
+}
