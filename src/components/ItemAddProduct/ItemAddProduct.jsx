@@ -28,6 +28,8 @@ import {
 import { useItems, invalidateProductsCache } from "../../hooks/productos/useItems.js";
 import { useGetAllPlantillas } from "../../hooks/index.js";
 import { useNavigate } from "react-router-dom";
+import { formatoPrecio, redondearPrecio } from "../../utils/formatoProductos.js";
+import { volverAListadoProductos } from "../../utils/volverAProductos.js";
 import { VariantesEditor } from "./VariantesEditor.jsx";
 
 // Variantes como viajan al backend (JSON dentro del FormData).
@@ -143,7 +145,7 @@ export const ItemAddProduct = ({ productId }) => {
       getProductById(productId).then((res) => {
         const precioDesdePlanilla = res.data?.planillaCosto?.precioFinal;
         const precioCalculado =
-          precioDesdePlanilla ?? res.data?.precioActual ?? res.data?.precio ?? "";
+          redondearPrecio(precioDesdePlanilla ?? res.data?.precioActual ?? res.data?.precio ?? "");
         const cargado = {
           nombre: res.data.nombre,
           catalogo: res.data.catalogo,
@@ -201,7 +203,7 @@ export const ItemAddProduct = ({ productId }) => {
     
     // Opcional: Auto-llenar el precio basado en la plantilla
     if (plantilla && plantilla.precioFinal) {
-      setForm(prev => ({ ...prev, precio: plantilla.precioFinal.toString() }));
+      setForm(prev => ({ ...prev, precio: String(redondearPrecio(plantilla.precioFinal)) }));
     }
   };
 
@@ -218,7 +220,7 @@ export const ItemAddProduct = ({ productId }) => {
     const plantillaServidor = servidor?.planillaCosto ?? "";
     if (form.planillaCosto === plantillaServidor) return;
     const rechazada = plantillasData.find((p) => p._id === form.planillaCosto);
-    const precioDeLaRechazada = rechazada?.precioFinal != null && form.precio === rechazada.precioFinal.toString();
+    const precioDeLaRechazada = rechazada?.precioFinal != null && form.precio === String(redondearPrecio(rechazada.precioFinal));
     const revertido = {
       ...form,
       planillaCosto: plantillaServidor,
@@ -302,8 +304,9 @@ export const ItemAddProduct = ({ productId }) => {
         isClosable: true,
       });
       
+      // Volver al listado de Productos con los mismos filtros, página y scroll.
       setTimeout(() => {
-        navigate("/productos");
+        volverAListadoProductos(navigate);
       }, 1000);
       
       setForm(FORM_VACIO);
@@ -403,7 +406,7 @@ export const ItemAddProduct = ({ productId }) => {
                 const dueno = duenoDePlantilla.get(plantilla._id);
                 return (
                   <option key={plantilla._id} value={plantilla._id} disabled={!!dueno}>
-                    {plantilla.nombre} - ${plantilla.precioFinal || plantilla.costoTotal || 'N/A'}
+                    {plantilla.nombre} - {plantilla.precioFinal || plantilla.costoTotal ? `$${formatoPrecio(plantilla.precioFinal || plantilla.costoTotal)}` : "$N/A"}
                     {dueno ? ` (usada por ${dueno})` : ""}
                   </option>
                 );
@@ -429,18 +432,18 @@ export const ItemAddProduct = ({ productId }) => {
 
                 <HStack justify="space-between">
                   <Text fontSize="sm" color={infoMuted}>Costo total:</Text>
-                  <Badge colorScheme="gray" className="tnum">${(plantillaSeleccionada.costoTotal || 0).toLocaleString()}</Badge>
+                  <Badge colorScheme="gray" className="tnum">${formatoPrecio(plantillaSeleccionada.costoTotal)}</Badge>
                 </HStack>
 
                 <HStack justify="space-between">
                   <Text fontSize="sm" color={infoMuted}>Precio final:</Text>
-                  <Badge colorScheme="teal" className="tnum">${(plantillaSeleccionada.precioFinal || 0).toLocaleString()}</Badge>
+                  <Badge colorScheme="teal" className="tnum">${formatoPrecio(plantillaSeleccionada.precioFinal)}</Badge>
                 </HStack>
 
                 <HStack justify="space-between">
                   <Text fontSize="sm" color={infoMuted}>Ganancia:</Text>
                   <Badge colorScheme="orange" className="tnum">
-                    ${((plantillaSeleccionada.precioFinal || 0) - (plantillaSeleccionada.costoTotal || 0)).toLocaleString()}
+                    ${formatoPrecio((plantillaSeleccionada.precioFinal || 0) - (plantillaSeleccionada.costoTotal || 0))}
                   </Badge>
                 </HStack>
 

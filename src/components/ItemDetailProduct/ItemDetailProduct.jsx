@@ -35,6 +35,7 @@ import { GoArrowLeft } from "react-icons/go";
 import { FiChevronLeft, FiChevronRight, FiEdit2, FiFileText, FiTrash2 } from "react-icons/fi";
 import { useDeleteProduct } from "../../hooks/index.js";
 import { Link, useNavigate } from "react-router-dom";
+import { marcarRestaurarScroll, rutaListadoProductos } from "../../utils/volverAProductos.js";
 import {
   getMercadoLibrePrices,
   getNubePrices,
@@ -161,7 +162,7 @@ export const ItemDetailProduct = ({ products: productoInicial }) => {
         isClosable: true,
       });
       setTimeout(() => {
-        navigate("/productos");
+        navigate(rutaListadoProductos());
       }, 1000);
     } else {
       toast({
@@ -185,7 +186,7 @@ export const ItemDetailProduct = ({ products: productoInicial }) => {
     <Container maxW="6xl" py={{ base: 4, md: 6 }}>
       {/* Barra superior: volver y acciones */}
       <Flex justify="space-between" align="center" gap={3} mb={{ base: 4, md: 6 }} wrap="wrap">
-        <Button leftIcon={<GoArrowLeft />} as={Link} to="/productos" variant="ghost" size="sm">
+        <Button leftIcon={<GoArrowLeft />} as={Link} to={rutaListadoProductos()} onClick={marcarRestaurarScroll} variant="ghost" size="sm">
           Productos
         </Button>
         <HStack spacing={2}>
