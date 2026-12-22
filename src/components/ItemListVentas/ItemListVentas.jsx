@@ -54,7 +54,7 @@ const normalizeString = (value = "") =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-const getProductoLabel = (venta = {}) => {
+const getProductoLabelBase = (venta = {}) => {
   if (!venta) return "";
   if (venta.productoNombre) return venta.productoNombre;
   if (venta.producto) {
@@ -63,6 +63,12 @@ const getProductoLabel = (venta = {}) => {
     return `${nombre} ${modelo}`.trim();
   }
   return "";
+};
+
+// Con variante: "Mesa Kiri-Khan (Estructura negra)".
+const getProductoLabel = (venta = {}) => {
+  const base = getProductoLabelBase(venta);
+  return venta?.varianteNombre ? `${base} (${venta.varianteNombre})`.trim() : base;
 };
 
 const ALERT_THRESHOLD_DAYS = 5;
