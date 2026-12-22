@@ -7,11 +7,14 @@ const MainLayout = ({ children }) => {
   const location = useLocation();
   const authRoutes = ["/login", "/register"];
   const isAuthRoute = authRoutes.includes(location.pathname);
+  const isPublicRoute = ["/privacidad", "/borrado-de-datos"].includes(location.pathname.replace(/\/$/, ""));
   const loginBg = useColorModeValue(
     "linear-gradient(140deg, #0b1c28 0%, #050b13 40%, #03102c 110%)",
     "linear-gradient(140deg, #0f172a 0%, #09090a 40%, #0b1120 100%)"
   );
   const glassTint = useColorModeValue("rgba(19, 35, 71, 0.28)", "rgba(12, 24, 62, 0.55)");
+
+  if (isPublicRoute) return <>{children}</>;
 
   if (isAuthRoute) {
     return (
