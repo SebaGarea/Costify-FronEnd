@@ -25,6 +25,8 @@ import {
 } from "../pages";
 import Login from "../pages/Login.jsx";
 import Register from "../pages/Register.jsx";
+import Privacidad from "../pages/public/Privacidad.jsx";
+import BorradoDatos from "../pages/public/BorradoDatos.jsx";
 import { useAuth } from "../hooks/auth/useAuth.jsx";
 
 const PrivateRoute = ({ children }) => {
@@ -38,6 +40,8 @@ export const MainRouter = () => {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/privacidad" element={<Privacidad />} />
+      <Route path="/borrado-de-datos" element={<BorradoDatos />} />
       <Route
         path="/*"
         element={
