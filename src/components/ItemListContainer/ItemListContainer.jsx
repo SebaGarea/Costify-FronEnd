@@ -17,8 +17,11 @@ import {
   Badge,
   VStack,
   Divider,
+  Input,
+  InputGroup,
+  InputLeftElement,
 } from "@chakra-ui/react";
-import { FiChevronDown, FiPlus } from "react-icons/fi";
+import { FiChevronDown, FiPlus, FiSearch } from "react-icons/fi";
 import { RiArrowRightLine } from "react-icons/ri";
 import { Link, useSearchParams } from "react-router-dom";
 const BASE_URL = import.meta.env.VITE_API_URL;
@@ -31,12 +34,24 @@ const resolveImageUrl = (imagenes) => {
 
 const ITEMS_PER_PAGE = 10;
 
+// Búsqueda sin acentos ni mayúsculas: "kiri" encuentra "Kiri-Khan", "porton" encuentra "Portón".
+const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const coincideBusqueda = (p, busqueda) => {
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  if (!palabras.length) return true;
+  const texto = normalizar(
+    [p.nombre, p.modelo, p.catalogo, p.variante, ...(p.variantes || []).map((v) => v.nombre)].join(" ")
+  );
+  return palabras.every((w) => texto.includes(w));
+};
+
 export const ItemListContainer = ({ products }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCatalogo = searchParams.get("catalogo") || null;
   const selectedModelo = searchParams.get("modelo") || null;
   const currentPage = parseInt(searchParams.get("pagina") || "1", 10);
   const orden = searchParams.get("orden") || "recientes";
+  const busqueda = searchParams.get("q") || "";
 
   const updateParams = (updates) => {
     setSearchParams((prev) => {
@@ -76,6 +91,7 @@ export const ItemListContainer = ({ products }) => {
     : [];
 
   const filteredProducts = products.filter((p) => {
+    if (!coincideBusqueda(p, busqueda)) return false;
     if (selectedCatalogo && selectedModelo) {
       return p.catalogo === selectedCatalogo && p.modelo === selectedModelo;
     }
@@ -122,6 +138,17 @@ export const ItemListContainer = ({ products }) => {
     <>
       <Box mb={2} p={2} bg={colorBgBox} borderRadius="xl" borderWidth="1px" borderColor={border}>
         <Stack direction={{ base: "column", md: "row" }} spacing={{ base: 2, md: 4 }} align={{ base: "stretch", md: "center" }}>
+          <InputGroup size={{ base: "sm", md: "md" }} maxW={{ md: "260px" }}>
+            <InputLeftElement pointerEvents="none">
+              <FiSearch />
+            </InputLeftElement>
+            <Input
+              placeholder="Buscar producto"
+              value={busqueda}
+              onChange={(e) => updateParams({ q: e.target.value || null, pagina: null })}
+              aria-label="Buscar producto por nombre, modelo o variante"
+            />
+          </InputGroup>
           {/* Dropdown Catálogo */}
           <Menu>
             <MenuButton
@@ -172,12 +199,12 @@ export const ItemListContainer = ({ products }) => {
             </MenuList>
           </Menu>
 
-          {(selectedCatalogo || selectedModelo) && (
+          {(selectedCatalogo || selectedModelo || busqueda) && (
             <Button
               colorScheme="red"
               variant="outline"
               onClick={() => {
-                updateParams({ catalogo: null, modelo: null, pagina: null });
+                updateParams({ catalogo: null, modelo: null, q: null, pagina: null });
               }}
               size={{ base: "sm", md: "md" }}
             >
@@ -339,10 +366,15 @@ export const ItemListContainer = ({ products }) => {
                   <Text fontWeight={800} fontSize={"xl"} color={accentPrice} fontFamily="heading" className="tnum">
                     ${displayedPrice.toLocaleString()}
                   </Text>
-                  <Text ml={2} color={muted} fontSize="sm">
-                    Stock: {product.stock}
-                  </Text>
+                  <Badge ml={2} colorScheme={Number(product.stock) > 0 ? "green" : "red"} textTransform="none">
+                    {Number(product.stock) > 0 ? `Stock: ${product.stock}` : "Sin stock"}
+                  </Badge>
                 </Stack>
+                {Array.isArray(product.variantes) && product.variantes.length > 0 && (
+                  <Text fontSize="xs" color={muted} textAlign="center" noOfLines={2} className="tnum">
+                    {product.variantes.map((v) => `${v.nombre} ${Number(v.stock || 0)}`).join(" · ")}
+                  </Text>
+                )}
                 <Button
                   as={Link}
                   to={`/productos/${product._id}`}

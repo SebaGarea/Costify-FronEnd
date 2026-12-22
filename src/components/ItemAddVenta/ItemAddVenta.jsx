@@ -49,6 +49,7 @@ export const ItemAddVenta = () => {
     medio: mediosVenta[0].value,
     productoNombre: "",
     productoId: "",
+    varianteId: "", // si el producto tiene variantes con stock propio
     plantillaId: "",
     plantillaNombre: "",
     cantidad: 1,
@@ -108,11 +109,16 @@ export const ItemAddVenta = () => {
   const selectedProduct = productOptions.find((p) => p._id === form.productoId);
   // Stock: en una venta ya guardada, lo que ella misma descontó vuelve a estar
   // disponible para ella (si sigue siendo el mismo producto).
-  const [stockOriginal, setStockOriginal] = useState({ productoId: "", unidades: 0 });
-  const stockDisponible = selectedProduct
-    ? Number(selectedProduct.stock || 0) +
-      (stockOriginal.productoId === selectedProduct._id ? stockOriginal.unidades : 0)
-    : 0;
+  const [stockOriginal, setStockOriginal] = useState({ productoId: "", varianteId: "", unidades: 0 });
+  const variantesProducto = Array.isArray(selectedProduct?.variantes) ? selectedProduct.variantes : [];
+  const tieneVariantes = variantesProducto.length > 0;
+  const selectedVariante = variantesProducto.find((v) => v._id === form.varianteId) || null;
+  const stockBase = tieneVariantes ? Number(selectedVariante?.stock || 0) : Number(selectedProduct?.stock || 0);
+  const mismoOriginal =
+    selectedProduct &&
+    stockOriginal.productoId === selectedProduct._id &&
+    String(stockOriginal.varianteId || "") === String(form.varianteId || "");
+  const stockDisponible = selectedProduct ? stockBase + (mismoOriginal ? stockOriginal.unidades : 0) : 0;
   const cantidadNum = Number(form.cantidad || 0);
   const descontarStock = selectedProduct ? form.descontarStock !== false : false;
   const stockNoAlcanza = descontarStock && cantidadNum > stockDisponible;
@@ -149,6 +155,7 @@ export const ItemAddVenta = () => {
       ...prev,
       productoNombre: texto,
       productoId: "", // resetea el id si escribe manualmente
+      varianteId: "",
       precioManual: prev.productoId ? prev.precioUnitario : prev.precioManual,
     }));
     setShowSuggestions(true);
@@ -164,6 +171,7 @@ export const ItemAddVenta = () => {
       const productoId = productoCoincide ? productoCoincide._id : "";
       const next = {
         ...prev,
+        varianteId: productoId === prev.productoId ? prev.varianteId : "",
         productoId,
         precioManual: productoCoincide ? "" : prev.precioManual,
       };
@@ -180,6 +188,7 @@ export const ItemAddVenta = () => {
       ...prev,
       productoNombre: nombreModelo,
       productoId: producto._id,
+      varianteId: prev.productoId === producto._id ? prev.varianteId : "",
       descontarStock: prev.productoId === producto._id ? prev.descontarStock : true,
       precioManual: "",
       precioUnitario:
@@ -277,12 +286,17 @@ export const ItemAddVenta = () => {
     }
 
     const isManualProduct = !selectedProduct;
+    if (!isManualProduct && tieneVariantes && !form.varianteId) {
+      toast({ status: "warning", title: "Elegí la variante", description: "Este producto tiene stock por variante." });
+      return;
+    }
 
     const payload = {
       fecha: new Date(form.fecha),
       cliente: form.cliente.trim(),
       medio: form.medio,
       productoId: isManualProduct ? undefined : form.productoId,
+      varianteId: isManualProduct || !tieneVariantes ? null : form.varianteId,
       productoNombre: form.productoNombre.trim(),
       cantidad: Number(form.cantidad || 0),
       descontarStock: isManualProduct ? false : descontarStock,
@@ -347,6 +361,7 @@ export const ItemAddVenta = () => {
           cliente: v.cliente || "",
           medio: v.medio || mediosVenta[0].value,
           productoId: v.producto?._id || v.producto || "",
+          varianteId: v.variante || "",
           productoNombre: v.productoNombre || (v.producto ? `${v.producto.nombre ?? ""} ${v.producto.modelo ?? ""}`.trim() : ""),
           plantillaId: v.plantilla?._id || v.plantilla || "",
           plantillaNombre: v.plantilla?.nombre || prev.plantillaNombre,
@@ -362,6 +377,7 @@ export const ItemAddVenta = () => {
         }));
         setStockOriginal({
           productoId: v.producto?._id || v.producto || "",
+          varianteId: v.variante || "",
           unidades: Number(v.stockDescontado || 0),
         });
         if (v.plantilla?.nombre) {
@@ -478,7 +494,24 @@ export const ItemAddVenta = () => {
                 {selectedProduct.planillaCosto ? " · Tiene planilla asociada" : ""}
               </Text>
             )}
-            {selectedProduct && (
+            {selectedProduct && tieneVariantes && (
+              <FormControl mt={3} isRequired>
+                <FormLabel fontSize="sm" mb={1}>Variante</FormLabel>
+                <Select
+                  size="sm"
+                  placeholder="Elegí la variante"
+                  value={form.varianteId}
+                  onChange={(e) => setForm((prev) => ({ ...prev, varianteId: e.target.value }))}
+                >
+                  {variantesProducto.map((v) => (
+                    <option key={v._id} value={v._id}>
+                      {v.nombre} ({Number(v.stock || 0)} en stock)
+                    </option>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+            {selectedProduct && (!tieneVariantes || form.varianteId) && (
               <Box mt={2}>
                 <Checkbox
                   isChecked={descontarStock}
