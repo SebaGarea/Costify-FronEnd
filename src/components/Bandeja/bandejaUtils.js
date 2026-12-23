@@ -114,3 +114,13 @@ export const mensajeDeError = (err, porDefecto) =>
   err?.response?.status === 403
     ? "Solo un administrador puede ver la bandeja del bot."
     : err?.response?.data?.mensaje || err?.response?.data?.error || porDefecto;
+
+/** Texto de la confirmación antes de borrar. Deja claro que solo se borra en Costify. */
+export const textoConfirmarEliminar = (conversacion) => {
+  const quien = conversacion?.nombre || "este cliente";
+  const canal = canalTexto(conversacion?.canal) || "el canal";
+  return `Se borra la conversación con ${quien} y todos sus mensajes de Costify. En ${canal} no se borra nada. Si el cliente vuelve a escribir, se arma una conversación nueva con el bot. No se puede deshacer.`;
+};
+
+/** La lista sin la conversación eliminada (no muta la original). */
+export const quitarConversacion = (conversaciones = [], id) => conversaciones.filter((c) => c._id !== id);

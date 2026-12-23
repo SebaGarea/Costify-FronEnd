@@ -107,6 +107,12 @@ const SidebarContent = ({ onClose, ...rest }) => {
       w={{ base: "full", md: 56 }}
       pos="fixed"
       h="full"
+      // El menú tiene más items que alto en celulares y compus chicas: tiene que poder scrollear.
+      // 100dvh = alto realmente visible (en iPhone, 100% queda detrás de la barra de Safari).
+      overflowY="auto"
+      overscrollBehavior="contain"
+      pb="calc(env(safe-area-inset-bottom) + 24px)"
+      sx={{ "@supports (height: 100dvh)": { height: "100dvh" } }}
       {...rest}
     >
       <Flex
