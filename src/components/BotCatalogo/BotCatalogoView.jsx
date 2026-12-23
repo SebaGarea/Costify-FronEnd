@@ -32,6 +32,7 @@ import {
 } from "@chakra-ui/react";
 import { FiSearch, FiEdit2, FiSettings } from "react-icons/fi";
 import { getCatalogoBot, updateProductoBot } from "../../services/products.service.js";
+import { StockEditor } from "./StockEditor.jsx";
 import { EditarProductoBotDrawer } from "./EditarProductoBotDrawer.jsx";
 import {
   formatoPrecio,
@@ -281,7 +282,7 @@ export const BotCatalogoView = () => {
                       )}
                     </Text>
                     <Text fontSize="sm" color={muted}>
-                      {formatoPrecio(p.vistaPrevia?.precio)} · {p.stock > 0 ? `Stock: ${p.stock}` : "Sin stock"}
+                      {formatoPrecio(p.vistaPrevia?.precio)} · {p.stock > 0 ? `Stock total: ${p.stock}` : "Sin stock"}
                     </Text>
                     {(p.faltantes.length > 0 || p.avisos.length > 0 || p.estado === "oculto") && (
                       <Wrap mt={1} spacing={1}>
@@ -308,6 +309,10 @@ export const BotCatalogoView = () => {
                         ))}
                       </Wrap>
                     )}
+                  </Box>
+
+                  <Box ml={{ base: "60px", md: 0 }} flexShrink={0}>
+                    <StockEditor producto={p} onCambio={cargar} />
                   </Box>
 
                   <Flex align="center" gap={3} ml={{ base: "60px", md: 0 }} flexShrink={0}>
