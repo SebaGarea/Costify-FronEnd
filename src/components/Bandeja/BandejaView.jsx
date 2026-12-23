@@ -51,7 +51,9 @@ import {
   contarPorEstado,
   filtrarConversaciones,
   mensajeDeError,
+  linkPerfil,
   motivoTexto,
+  nombreCuenta,
   ordenarBandeja,
   quitarConversacion,
   textoConfirmarEliminar,
@@ -145,7 +147,7 @@ export const BandejaView = () => {
       else await pasarConversacionAHumano(conversacion._id);
       toast({
         title: accion === "devolver" ? "Devuelta al bot" : "Pasada a una persona",
-        description: accion === "devolver" ? `El bot vuelve a responderle a ${conversacion.nombre || "este cliente"}.` : undefined,
+        description: accion === "devolver" ? `El bot vuelve a responderle a ${conversacion.nombre || (conversacion.usuario ? `@${conversacion.usuario}` : "este cliente")}.` : undefined,
         status: "success",
         duration: 2500,
       });
@@ -273,7 +275,7 @@ export const BandejaView = () => {
                     >
                       <Flex gap={2} align="center" wrap="wrap">
                         <Text fontWeight="semibold" noOfLines={1}>
-                          {c.nombre || "Cliente sin nombre"}
+                          {nombreCuenta(c)}
                         </Text>
                         <Badge colorScheme={estado.color}>{estado.label}</Badge>
                         <Badge variant="outline">{canalTexto(c.canal)}</Badge>
@@ -299,7 +301,7 @@ export const BandejaView = () => {
                         variant="ghost"
                         colorScheme="red"
                         icon={<FiTrash2 />}
-                        aria-label={`Eliminar la conversación con ${c.nombre || "este cliente"}`}
+                        aria-label={`Eliminar la conversación con ${nombreCuenta(c)}`}
                         onClick={() => setPorEliminar(c)}
                       />
                     </Flex>
@@ -316,11 +318,16 @@ export const BandejaView = () => {
         <DrawerContent>
           <DrawerCloseButton />
           <DrawerHeader borderBottomWidth="1px">
-            {abierta ? abierta.nombre || "Cliente sin nombre" : "Conversación"}
+            {abierta ? nombreCuenta(abierta) : "Conversación"}
             {abierta && (
               <Flex gap={2} mt={1} wrap="wrap">
                 <Badge colorScheme={(ESTADOS[abierta.estado] || ESTADOS.bot).color}>{(ESTADOS[abierta.estado] || ESTADOS.bot).label}</Badge>
                 <Badge variant="outline">{canalTexto(abierta.canal)}</Badge>
+                {linkPerfil(abierta) && (
+                  <Button as="a" href={linkPerfil(abierta)} target="_blank" rel="noopener noreferrer" size="xs" variant="link" colorScheme="teal">
+                    Ver perfil
+                  </Button>
+                )}
               </Flex>
             )}
           </DrawerHeader>

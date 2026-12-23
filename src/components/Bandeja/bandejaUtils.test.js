@@ -5,7 +5,9 @@ import {
   contarPorEstado,
   filtrarConversaciones,
   horasParaVolverAlBot,
+  linkPerfil,
   motivoTexto,
+  nombreCuenta,
   ordenarBandeja,
   quitarConversacion,
   textoConfirmarEliminar,
@@ -114,4 +116,32 @@ test("quitarConversacion saca solo la elegida y no muta la lista", () => {
   assert.equal(lista.length, 3);
   assert.deepEqual(quitarConversacion(lista, "no-esta").map((c) => c._id), ["a", "b", "c"]);
   assert.deepEqual(quitarConversacion(undefined, "a"), []);
+});
+
+test("nombreCuenta: nombre y @usuario, o el que haya, o algo que distinga al cliente", () => {
+  assert.equal(nombreCuenta({ nombre: "Laura Pérez", usuario: "laura.p" }), "Laura Pérez (@laura.p)");
+  assert.equal(nombreCuenta({ usuario: "@laura.p" }), "@laura.p");
+  assert.equal(nombreCuenta({ nombre: " Laura " }), "Laura");
+  assert.equal(nombreCuenta({ canal: "instagram", clienteId: "17841400000001234" }), "Cliente de Instagram ···1234");
+  assert.equal(nombreCuenta({}), "Cliente sin nombre");
+  assert.equal(nombreCuenta(null), "Cliente sin nombre");
+});
+
+test("linkPerfil: solo para Instagram con un usuario válido", () => {
+  assert.equal(linkPerfil({ canal: "instagram", usuario: "laura.p" }), "https://www.instagram.com/laura.p/");
+  assert.equal(linkPerfil({ canal: "instagram", usuario: "@laura_p" }), "https://www.instagram.com/laura_p/");
+  assert.equal(linkPerfil({ canal: "whatsapp", usuario: "laura" }), "");
+  assert.equal(linkPerfil({ canal: "instagram" }), "");
+  assert.equal(linkPerfil({ canal: "instagram", usuario: "x/../evil" }), "");
+});
+
+test("la búsqueda encuentra por @usuario y por nombre", () => {
+  const lista = [conv("a", { nombre: "Laura", usuario: "laura.p" }), conv("b", { nombre: "", usuario: "tallerjuan" })];
+  assert.deepEqual(filtrarConversaciones(lista, { estado: "todas", busqueda: "@laura" }).map((c) => c._id), ["a"]);
+  assert.deepEqual(filtrarConversaciones(lista, { estado: "todas", busqueda: "taller" }).map((c) => c._id), ["b"]);
+});
+
+test("el texto de eliminar usa el nombre y @usuario del cliente", () => {
+  assert.match(textoConfirmarEliminar({ nombre: "Laura", usuario: "laura.p", canal: "instagram" }), /Laura \(@laura\.p\)/);
+  assert.match(textoConfirmarEliminar({ usuario: "laura.p", canal: "instagram" }), /@laura\.p/);
 });

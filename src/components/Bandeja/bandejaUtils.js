@@ -28,6 +28,23 @@ export const motivoTexto = (motivo) => (motivo ? MOTIVOS[motivo] || "Necesita un
 export const CANALES = { instagram: "Instagram", messenger: "Messenger", whatsapp: "WhatsApp" };
 export const canalTexto = (canal) => CANALES[canal] || canal || "";
 
+/** Quién es el cliente: "Nombre (@usuario)", o el que tenga. Sin datos, algo que al menos lo distinga. */
+export const nombreCuenta = (c) => {
+  const nombre = String(c?.nombre ?? "").trim();
+  const usuario = String(c?.usuario ?? "").trim().replace(/^@/, "");
+  if (nombre && usuario) return `${nombre} (@${usuario})`;
+  if (usuario) return `@${usuario}`;
+  if (nombre) return nombre;
+  const id = String(c?.clienteId ?? "");
+  return id ? `Cliente de ${canalTexto(c?.canal) || "la red"} ···${id.slice(-4)}` : "Cliente sin nombre";
+};
+
+/** Link al perfil de Instagram del cliente (solo si se conoce el usuario). */
+export const linkPerfil = (c) => {
+  const usuario = String(c?.usuario ?? "").trim().replace(/^@/, "");
+  return c?.canal === "instagram" && /^[\w.]+$/.test(usuario) ? `https://www.instagram.com/${usuario}/` : "";
+};
+
 export const sinTildes = (s) =>
   String(s ?? "")
     .toLowerCase()
@@ -85,7 +102,7 @@ export const filtrarConversaciones = (conversaciones = [], { estado = "todas", b
   return conversaciones.filter(
     (c) =>
       (estado === "todas" || c.estado === estado) &&
-      (!q || sinTildes(`${c.nombre} ${c.resumen} ${motivoTexto(c.motivoDerivacion)} ${canalTexto(c.canal)}`).includes(q))
+      (!q || sinTildes(`${nombreCuenta(c)} ${c.resumen} ${motivoTexto(c.motivoDerivacion)} ${canalTexto(c.canal)}`).includes(q))
   );
 };
 
@@ -117,7 +134,7 @@ export const mensajeDeError = (err, porDefecto) =>
 
 /** Texto de la confirmación antes de borrar. Deja claro que solo se borra en Costify. */
 export const textoConfirmarEliminar = (conversacion) => {
-  const quien = conversacion?.nombre || "este cliente";
+  const quien = conversacion?.nombre || conversacion?.usuario ? nombreCuenta(conversacion) : "este cliente";
   const canal = canalTexto(conversacion?.canal) || "el canal";
   return `Se borra la conversación con ${quien} y todos sus mensajes de Costify. En ${canal} no se borra nada. Si el cliente vuelve a escribir, se arma una conversación nueva con el bot. No se puede deshacer.`;
 };
