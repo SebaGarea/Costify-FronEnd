@@ -522,7 +522,7 @@ export const ItemAddProduct = ({ productId }) => {
             </FormHelperText>
           </FormControl>
           <FormControl>
-            <FormLabel>Descripción para clientes</FormLabel>
+            <FormLabel>Descripción de bot</FormLabel>
             <Textarea
               name="descripcionBot"
               placeholder="Ej: Mesa ratona de hierro y madera maciza, 90 x 50 cm"
