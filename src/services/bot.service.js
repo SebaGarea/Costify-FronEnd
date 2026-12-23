@@ -6,3 +6,5 @@ export const getConversaciones = ({ estado, canal, limite = 100 } = {}) =>
 export const getConversacion = (id) => api.get(`/api/bot/conversaciones/${id}`);
 export const devolverConversacionAlBot = (id) => api.post(`/api/bot/conversaciones/${id}/devolver-al-bot`);
 export const pasarConversacionAHumano = (id) => api.post(`/api/bot/conversaciones/${id}/pasar-a-humano`);
+// Borra la conversación y sus mensajes solo en Costify (no toca Instagram).
+export const eliminarConversacion = (id) => api.delete(`/api/bot/conversaciones/${id}`);

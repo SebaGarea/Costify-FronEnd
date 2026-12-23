@@ -7,6 +7,8 @@ import {
   horasParaVolverAlBot,
   motivoTexto,
   ordenarBandeja,
+  quitarConversacion,
+  textoConfirmarEliminar,
   textoMensaje,
   textoVueltaAlBot,
   tiempoRelativo,
@@ -94,4 +96,22 @@ test("textoMensaje: muestra el texto o un marcador para audio, imagen, etc.", ()
   assert.equal(textoMensaje({ texto: "", tipo: "audio" }), "[Audio]");
   assert.equal(textoMensaje({ texto: "", tipo: "imagen" }), "[Imagen]");
   assert.equal(textoMensaje({ texto: "", tipo: "texto" }), "");
+});
+
+test("textoConfirmarEliminar: nombra al cliente, aclara que solo se borra en Costify y que no se puede deshacer", () => {
+  const t = textoConfirmarEliminar({ nombre: "Laura", canal: "instagram" });
+  assert.match(t, /Laura/);
+  assert.match(t, /de Costify/);
+  assert.match(t, /En Instagram no se borra nada/);
+  assert.match(t, /No se puede deshacer/);
+  assert.match(textoConfirmarEliminar({ canal: "whatsapp" }), /este cliente/);
+  assert.match(textoConfirmarEliminar(null), /este cliente/);
+});
+
+test("quitarConversacion saca solo la elegida y no muta la lista", () => {
+  const lista = [conv("a"), conv("b"), conv("c")];
+  assert.deepEqual(quitarConversacion(lista, "b").map((c) => c._id), ["a", "c"]);
+  assert.equal(lista.length, 3);
+  assert.deepEqual(quitarConversacion(lista, "no-esta").map((c) => c._id), ["a", "b", "c"]);
+  assert.deepEqual(quitarConversacion(undefined, "a"), []);
 });

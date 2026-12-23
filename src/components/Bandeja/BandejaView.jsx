@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
   AlertDescription,
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   AlertIcon,
   Badge,
   Box,
@@ -17,6 +23,7 @@ import {
   DrawerOverlay,
   Flex,
   Heading,
+  IconButton,
   Input,
   InputGroup,
   InputLeftElement,
@@ -29,9 +36,10 @@ import {
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
-import { FiInbox, FiRefreshCw, FiSearch } from "react-icons/fi";
+import { FiInbox, FiRefreshCw, FiSearch, FiTrash2 } from "react-icons/fi";
 import {
   devolverConversacionAlBot,
+  eliminarConversacion,
   getConversacion,
   getConversaciones,
   pasarConversacionAHumano,
@@ -45,6 +53,8 @@ import {
   mensajeDeError,
   motivoTexto,
   ordenarBandeja,
+  quitarConversacion,
+  textoConfirmarEliminar,
   textoMensaje,
   textoVueltaAlBot,
   tiempoRelativo,
@@ -77,6 +87,9 @@ export const BandejaView = () => {
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState("");
   const [ahora, setAhora] = useState(Date.now());
+  const [porEliminar, setPorEliminar] = useState(null); // conversación pendiente de confirmar
+  const [eliminando, setEliminando] = useState(false);
+  const cancelarRef = useRef(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -142,6 +155,31 @@ export const BandejaView = () => {
       toast({ title: "No se pudo cambiar", description: mensajeDeError(err, "Probá de nuevo."), status: "error", duration: 5000, isClosable: true });
     } finally {
       setTrabajando(null);
+    }
+  };
+
+  const confirmarEliminar = async () => {
+    const c = porEliminar;
+    if (!c) return;
+    setEliminando(true);
+    try {
+      await eliminarConversacion(c._id);
+      setConversaciones((previas) => quitarConversacion(previas ?? [], c._id));
+      if (idAbierto === c._id) navigate("/bot/conversaciones");
+      setPorEliminar(null);
+      toast({ title: "Conversación eliminada", description: "Se borró de Costify. En Instagram no se tocó nada.", status: "success", duration: 3000 });
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        // Ya no existía (por ejemplo, otra pestaña la borró): la sacamos de la lista igual.
+        setConversaciones((previas) => quitarConversacion(previas ?? [], c._id));
+        if (idAbierto === c._id) navigate("/bot/conversaciones");
+        setPorEliminar(null);
+        toast({ title: "Esa conversación ya no existía", status: "info", duration: 3000 });
+      } else {
+        toast({ title: "No se pudo eliminar", description: mensajeDeError(err, "Probá de nuevo."), status: "error", duration: 5000, isClosable: true });
+      }
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -256,6 +294,14 @@ export const BandejaView = () => {
                         Ver charla
                       </Button>
                       {botones(c)}
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        colorScheme="red"
+                        icon={<FiTrash2 />}
+                        aria-label={`Eliminar la conversación con ${c.nombre || "este cliente"}`}
+                        onClick={() => setPorEliminar(c)}
+                      />
                     </Flex>
                   </Flex>
                 </CardBody>
@@ -321,13 +367,37 @@ export const BandejaView = () => {
                   {(detalle.mensajes ?? []).length === 0 && <Text color={muted}>Todavía no hay mensajes.</Text>}
                 </Stack>
                 <Box position="sticky" bottom={0} bg={cardBg} py={3} borderTopWidth="1px" borderColor={borderColor}>
-                  {botones(abierta)}
+                  <Flex gap={2} justify="space-between" wrap="wrap">
+                    {botones(abierta)}
+                    <Button size="sm" variant="ghost" colorScheme="red" leftIcon={<FiTrash2 />} onClick={() => setPorEliminar(abierta)}>
+                      Eliminar
+                    </Button>
+                  </Flex>
                 </Box>
               </>
             )}
           </DrawerBody>
         </DrawerContent>
       </Drawer>
+
+      <AlertDialog isOpen={Boolean(porEliminar)} leastDestructiveRef={cancelarRef} onClose={() => !eliminando && setPorEliminar(null)} isCentered>
+        <AlertDialogOverlay>
+          <AlertDialogContent mx={4}>
+            <AlertDialogHeader fontSize="lg" fontWeight="bold">
+              ¿Eliminar la conversación?
+            </AlertDialogHeader>
+            <AlertDialogBody>{textoConfirmarEliminar(porEliminar)}</AlertDialogBody>
+            <AlertDialogFooter gap={2}>
+              <Button ref={cancelarRef} onClick={() => setPorEliminar(null)} isDisabled={eliminando}>
+                Cancelar
+              </Button>
+              <Button colorScheme="red" onClick={confirmarEliminar} isLoading={eliminando}>
+                Eliminar
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialogOverlay>
+      </AlertDialog>
     </Box>
   );
 };
