@@ -22,6 +22,7 @@ import {
   Caja,
   Asistente,
   BotCatalogo,
+  Bandeja,
 } from "../pages";
 import Login from "../pages/Login.jsx";
 import Register from "../pages/Register.jsx";
@@ -69,6 +70,7 @@ export const MainRouter = () => {
               <Route path="/caja" element={<Caja />} />
               <Route path="/asistente" element={<Asistente />} />
               <Route path="/bot/catalogo" element={<BotCatalogo />} />
+              <Route path="/bot/conversaciones/:id?" element={<Bandeja />} />
               <Route path="/configuracion" element={<Configuracion />} />
               <Route path="/perfil" element={<Perfil />} />
               <Route path="*" element={<Navigate to="/" replace />} />

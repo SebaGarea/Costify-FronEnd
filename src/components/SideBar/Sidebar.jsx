@@ -32,6 +32,7 @@ import {
   FiChevronDown,
   FiCheckSquare,
   FiMessageCircle,
+  FiInbox,
 } from "react-icons/fi";
 import { FaHammer, FaRobot, FaCashRegister } from "react-icons/fa";
 import { PiAlignLeftDuotone } from "react-icons/pi";
@@ -49,8 +50,8 @@ const LinkItems = [
   { name: "Lista de Compras", icon: CiViewList, to: "/lista-compras" },
   { name: "Tareas", icon: FiCheckSquare, to: "/tareas" },
   { name: "Asistente IA", icon: FaRobot, to: "/asistente" },
-  // Bot de ventas: por ahora el catálogo; después también la bandeja de conversaciones.
-  { name: "Bot de ventas", icon: FiMessageCircle, to: "/bot/catalogo", activoEn: "/bot" },
+  { name: "Bot de ventas", icon: FiMessageCircle, to: "/bot/catalogo", activoEn: "/bot/catalogo" },
+  { name: "Bandeja del bot", icon: FiInbox, to: "/bot/conversaciones" },
 ];
 
 export const SidebarWithHeader = ({ children }) => {
