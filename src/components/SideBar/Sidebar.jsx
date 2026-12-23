@@ -1,6 +1,7 @@
 import {
   IconButton,
   Avatar,
+  Badge,
   Box,
   CloseButton,
   Flex,
@@ -39,6 +40,8 @@ import { PiAlignLeftDuotone } from "react-icons/pi";
 import { CiViewList } from "react-icons/ci";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuth.jsx";
+import { useBandejaPendientes } from "../../hooks/bot/useBandejaPendientes.js";
+import { textoAvisoBandeja } from "../Bandeja/bandejaUtils.js";
 
 const LinkItems = [
   { name: "Inicio", icon: FiHome, to: "/" },
@@ -191,6 +194,9 @@ const MobileNav = ({ onOpen, user, onLogout, ...rest }) => {
     : user?.first_name ?? user?.nombre ?? "Invitado");
   const role = user?.role ?? "Usuario";
   const statusMessage = user?.statusMessage || "";
+  const { pathname } = useLocation();
+  const { pendientes, disponible } = useBandejaPendientes(pathname);
+  const aviso = textoAvisoBandeja(pendientes);
 
   return (
     <Flex
@@ -211,6 +217,32 @@ const MobileNav = ({ onOpen, user, onLogout, ...rest }) => {
       </Text>
 
       <HStack spacing={{ base: "0", md: "2" }}>
+        {disponible && (
+          <Box position="relative" mr={2}>
+            <IconButton
+              as={Link}
+              to="/bot/conversaciones"
+              icon={<FaRobot />}
+              aria-label={aviso ? `Bandeja del bot: ${aviso} esperando a una persona` : "Bandeja del bot"}
+              title={aviso ? `${aviso} conversación(es) esperando a una persona` : "Bandeja del bot"}
+            />
+            {aviso && (
+              <Badge
+                colorScheme="red"
+                variant="solid"
+                borderRadius="full"
+                position="absolute"
+                top="-6px"
+                right="-6px"
+                minW="20px"
+                textAlign="center"
+                pointerEvents="none"
+              >
+                {aviso}
+              </Badge>
+            )}
+          </Box>
+        )}
         <Button onClick={toggleColorMode} mr={6}>
           {colorMode === "light" ? <MoonIcon /> : <SunIcon />}
         </Button>
