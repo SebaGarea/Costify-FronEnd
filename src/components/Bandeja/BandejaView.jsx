@@ -345,6 +345,14 @@ export const BandejaView = () => {
             )}
             {abierta && (
               <>
+                {abierta.preguntasPendientes?.length > 0 && (
+                  <Box mb={3} fontSize="sm" borderWidth="1px" borderColor="yellow.400" rounded="md" p={3}>
+                    <Text fontWeight="semibold" mb={1}>Dudas que el bot no pudo resolver con lo cargado</Text>
+                    {abierta.preguntasPendientes.map((q, i) => (
+                      <Text key={i} color={muted}>• {q}</Text>
+                    ))}
+                  </Box>
+                )}
                 {abierta.estado === "humano" && (
                   <Box mb={3} fontSize="sm">
                     <Text fontWeight="semibold">{motivoTexto(abierta.motivoDerivacion) || "Necesita una persona"}</Text>
