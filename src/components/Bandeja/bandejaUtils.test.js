@@ -145,3 +145,13 @@ test("el texto de eliminar usa el nombre y @usuario del cliente", () => {
   assert.match(textoConfirmarEliminar({ nombre: "Laura", usuario: "laura.p", canal: "instagram" }), /Laura \(@laura\.p\)/);
   assert.match(textoConfirmarEliminar({ usuario: "laura.p", canal: "instagram" }), /@laura\.p/);
 });
+
+test("textoAvisoBandeja: vacío sin pendientes, número o 99+", async () => {
+  const { textoAvisoBandeja } = await import("./bandejaUtils.js");
+  assert.equal(textoAvisoBandeja(0), "");
+  assert.equal(textoAvisoBandeja(undefined), "");
+  assert.equal(textoAvisoBandeja(-3), "");
+  assert.equal(textoAvisoBandeja(3), "3");
+  assert.equal(textoAvisoBandeja(99), "99");
+  assert.equal(textoAvisoBandeja(100), "99+");
+});

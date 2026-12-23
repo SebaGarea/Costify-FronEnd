@@ -141,3 +141,10 @@ export const textoConfirmarEliminar = (conversacion) => {
 
 /** La lista sin la conversación eliminada (no muta la original). */
 export const quitarConversacion = (conversaciones = [], id) => conversaciones.filter((c) => c._id !== id);
+
+/** Texto del globito de la barra superior: vacío si no hay nadie esperando, "99+" si son muchas. */
+export const textoAvisoBandeja = (cantidad) => {
+  const n = Math.trunc(Number(cantidad));
+  if (!Number.isFinite(n) || n <= 0) return "";
+  return n > 99 ? "99+" : String(n);
+};
