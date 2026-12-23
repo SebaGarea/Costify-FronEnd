@@ -29,7 +29,7 @@ import {
 import { FiExternalLink } from "react-icons/fi";
 import { disponibilidadBot, formatoPrecio, ETIQUETAS_FALTANTES, AYUDA_FALTANTES } from "./disponibilidadBot.js";
 
-const MAX_DESCRIPCION = 1000;
+const MAX_DESCRIPCION = 2000;
 const MAX_VARIANTE = 50;
 
 const formDesde = (p) => ({

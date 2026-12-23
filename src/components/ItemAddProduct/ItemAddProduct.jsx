@@ -528,7 +528,7 @@ export const ItemAddProduct = ({ productId }) => {
               placeholder="Ej: Mesa ratona de hierro y madera maciza, 90 x 50 cm"
               value={form.descripcionBot}
               onChange={handleChange}
-              maxLength={1000}
+              maxLength={2000}
             />
             <FormHelperText>Lo que lee el cliente. Si queda vacío, se usa la descripción.</FormHelperText>
           </FormControl>
