@@ -22,3 +22,4 @@ export * from './Tareas.jsx';
 export * from './Asistente.jsx';
 export * from './Caja.jsx';
 export * from './BotCatalogo.jsx';
+export * from './Bandeja.jsx';
