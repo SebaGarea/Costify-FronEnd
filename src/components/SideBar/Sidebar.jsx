@@ -34,7 +34,6 @@ import {
   FiCheckSquare,
   FiMessageCircle,
   FiInbox,
-  FiBell,
 } from "react-icons/fi";
 import { FaHammer, FaRobot, FaCashRegister } from "react-icons/fa";
 import { PiAlignLeftDuotone } from "react-icons/pi";
@@ -223,7 +222,7 @@ const MobileNav = ({ onOpen, user, onLogout, ...rest }) => {
             <IconButton
               as={Link}
               to="/bot/conversaciones"
-              icon={<FiBell />}
+              icon={<FaRobot />}
               aria-label={aviso ? `Bandeja del bot: ${aviso} esperando a una persona` : "Bandeja del bot"}
               title={aviso ? `${aviso} conversación(es) esperando a una persona` : "Bandeja del bot"}
             />
