@@ -19,11 +19,9 @@ import {
   MenuItem,
   MenuList,
   useColorMode,
-  Button,
   Image,
 } from "@chakra-ui/react";
 import { useEffect } from "react";
-import { MoonIcon, SunIcon } from "@chakra-ui/icons";
 import {
   FiHome,
   FiTrendingUp,
@@ -187,7 +185,6 @@ const NavItem = ({ icon, children, to, activoEn, onClose, ...rest }) => {
 };
 
 const MobileNav = ({ onOpen, user, onLogout, ...rest }) => {
-  const { colorMode, toggleColorMode } = useColorMode();
   const displayName = user?.nombre_completo ??
   (user?.first_name && user?.last_name
     ? `${user.first_name} ${user.last_name}`
@@ -243,9 +240,6 @@ const MobileNav = ({ onOpen, user, onLogout, ...rest }) => {
             )}
           </Box>
         )}
-        <Button onClick={toggleColorMode} mr={6}>
-          {colorMode === "light" ? <MoonIcon /> : <SunIcon />}
-        </Button>
         <Flex alignItems={"center"}>
           <Menu>
             <MenuButton py={2} transition="all 0.3s" borderRadius="md" _focusVisible={{ boxShadow: "outline" }}>
