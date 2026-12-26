@@ -33,6 +33,7 @@ import {
 import { FiSearch, FiEdit2, FiSettings } from "react-icons/fi";
 import { getCatalogoBot, updateProductoBot } from "../../services/products.service.js";
 import { StockEditor } from "./StockEditor.jsx";
+import { OrigenesBot } from "./OrigenesBot.jsx";
 import { EditarProductoBotDrawer } from "./EditarProductoBotDrawer.jsx";
 import {
   formatoPrecio,
@@ -190,6 +191,8 @@ export const BotCatalogoView = () => {
 
       {datos && (
         <>
+          <OrigenesBot productos={datos.productos} />
+
           <Card bg={cardBg} borderWidth="1px" borderColor={borderColor} shadow="sm" mb={4}>
             <CardBody>
               <Flex justify="space-between" align="baseline" mb={2} gap={2} flexWrap="wrap">
