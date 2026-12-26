@@ -6,9 +6,6 @@ import {
   AlertIcon,
   Box,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   Divider,
   Flex,
   FormControl,
@@ -29,6 +26,7 @@ import {
 } from "@chakra-ui/react";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import { getInfoPublica, updateConfiguracion } from "../../services/configuracion.service.js";
+import { SeccionPlegable } from "./SeccionPlegable.jsx";
 
 // Mismos límites que el backend (ConfiguracionSchema).
 const MAX_SECCION = 2000;
@@ -59,7 +57,6 @@ const mensajeDeError = (err, porDefecto) =>
 /** Sección "Bot de ventas" de Configuración. Solo se muestra a admins (el back también lo exige). */
 export const BotVentasSection = () => {
   const toast = useToast();
-  const cardBg = useColorModeValue("white", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const muted = useColorModeValue("gray.600", "gray.400");
   const faqBg = useColorModeValue("gray.50", "gray.900");
@@ -141,18 +138,13 @@ export const BotVentasSection = () => {
   };
 
   return (
-    <Card bg={cardBg} borderColor={borderColor} borderWidth="1px" mb={6}>
-      <CardHeader>
-        <Heading size="md">Bot de ventas</Heading>
-        <Text color={muted} fontSize="sm" mt={1}>
-          Lo que el bot les contesta a los clientes por chat. Esta información la ve el cliente: no pongas
-          costos ni datos internos (para eso está el perfil del negocio).
-        </Text>
-        <Button as={RouterLink} to="/bot/catalogo" size="sm" variant="link" colorScheme="teal" mt={2}>
+    <SeccionPlegable
+      titulo="Bot de ventas"
+      descripcion="Lo que el bot les contesta a los clientes por chat. Esta información la ve el cliente: no pongas costos ni datos internos (para eso está el perfil del negocio)."
+    >
+        <Button as={RouterLink} to="/bot/catalogo" size="sm" variant="link" colorScheme="teal" mb={4}>
           Completar los datos de cada producto en el Catálogo del bot →
         </Button>
-      </CardHeader>
-      <CardBody pt={0}>
         {cargando ? (
           <Flex justify="center" py={6}>
             <Spinner />
@@ -310,7 +302,6 @@ export const BotVentasSection = () => {
             </Flex>
           </Stack>
         )}
-      </CardBody>
-    </Card>
+    </SeccionPlegable>
   );
 };

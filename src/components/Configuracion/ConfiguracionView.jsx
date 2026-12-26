@@ -9,9 +9,6 @@ import {
   Badge,
   Box,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   Flex,
   FormControl,
   FormLabel,
@@ -33,8 +30,10 @@ import {
   Tooltip,
   Collapse,
   useDisclosure,
+  useColorMode,
   useColorModeValue,
   useToast,
+  Switch,
 } from "@chakra-ui/react";
 import { ChevronDownIcon, ChevronUpIcon } from "@chakra-ui/icons";
 import { FiCopy, FiRefreshCw, FiShield } from "react-icons/fi";
@@ -51,6 +50,7 @@ import { updateConfiguracion } from "../../services/configuracion.service.js";
 import { MERCADO_LIBRE_PLANS, buildDefaultPlataformasConfig } from "../../constants/platformPricing.js";
 import { FiTrash2, FiEdit2, FiCheck, FiX } from "react-icons/fi";
 import { BotVentasSection } from "./BotVentasSection.jsx";
+import { SeccionPlegable } from "./SeccionPlegable.jsx";
 
 const formatDateTime = (value) => {
   if (!value) return null;
@@ -70,9 +70,9 @@ export const ConfiguracionView = () => {
   const isAdmin = (user?.role ?? "").toLowerCase() === "admin";
   const toast = useToast();
   const accentColor = useColorModeValue("teal.600", "teal.300");
-  const cardBg = useColorModeValue("white", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const muted = useColorModeValue("gray.600", "gray.400");
+  const { colorMode, toggleColorMode } = useColorMode();
 
   const [invitationForm, setInvitationForm] = useState({
     email: "",
@@ -83,8 +83,6 @@ export const ConfiguracionView = () => {
   const [creating, setCreating] = useState(false);
   const [invitations, setInvitations] = useState([]);
   const [loadingInvitations, setLoadingInvitations] = useState(false);
-  const { isOpen: formOpen, onToggle: toggleForm } = useDisclosure();
-  const { isOpen: securityOpen, onToggle: toggleSecurity } = useDisclosure({ defaultIsOpen: false });
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -256,12 +254,17 @@ export const ConfiguracionView = () => {
         <Text color={muted}>Gestiona los accesos y las preferencias de tu cuenta.</Text>
       </Stack>
 
-      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={10} mb={6}>
-        <Card bg={cardBg} borderColor={borderColor} borderWidth="1px">
-          <CardHeader>
-            <Heading size="md">Datos de la cuenta</Heading>
-          </CardHeader>
-          <CardBody>
+      <Stack spacing={4}>
+      <SeccionPlegable titulo="Apariencia" descripcion="Tema claro u oscuro.">
+        <FormControl display="flex" alignItems="center">
+          <FormLabel htmlFor="modo-oscuro" mb={0}>
+            Modo oscuro
+          </FormLabel>
+          <Switch id="modo-oscuro" colorScheme="teal" isChecked={colorMode === "dark"} onChange={toggleColorMode} />
+        </FormControl>
+      </SeccionPlegable>
+
+      <SeccionPlegable titulo="Datos de la cuenta" descripcion="Nombre, correo y rol.">
             <Stack spacing={3} fontSize="sm">
               <Flex justify="space-between">
                 <Text color={muted}>Nombre</Text>
@@ -284,29 +287,10 @@ export const ConfiguracionView = () => {
                 </Badge>
               </Flex>
             </Stack>
-          </CardBody>
-        </Card>
-      </SimpleGrid>
+      </SeccionPlegable>
 
-      <Card bg={cardBg} borderColor={borderColor} borderWidth="1px" mb={6}>
-        <CardHeader>
-          <Flex justify="space-between" align="center">
-            <Box>
-              <Heading size="md">Seguridad</Heading>
-              <Text color={muted} fontSize="sm" mt={1}>
-                Actualiza tu contraseña personal para mantener la cuenta protegida.
-              </Text>
-            </Box>
-            <IconButton
-              aria-label="Mostrar formulario de seguridad"
-              variant="ghost"
-              icon={securityOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
-              onClick={toggleSecurity}
-            />
-          </Flex>
-        </CardHeader>
-        <Collapse in={securityOpen} animateOpacity>
-          <CardBody as="form" onSubmit={handlePasswordSubmit}>
+      <SeccionPlegable titulo="Seguridad" descripcion="Actualizá tu contraseña personal para mantener la cuenta protegida.">
+          <Box as="form" onSubmit={handlePasswordSubmit}>
             <Stack spacing={4}>
               <FormControl isRequired>
                 <FormLabel>Contraseña actual</FormLabel>
@@ -336,28 +320,11 @@ export const ConfiguracionView = () => {
                 Actualizar contraseña
               </Button>
             </Stack>
-          </CardBody>
-        </Collapse>
-      </Card>
+          </Box>
+      </SeccionPlegable>
 
       {isAdmin ? (
-        <Card bg={cardBg} borderColor={borderColor} borderWidth="1px">
-          <CardHeader>
-            <Flex justify="space-between" align="center">
-              <HStack spacing={3}>
-                <Icon as={MdMailOutline} color={accentColor} boxSize={6} />
-                <Heading size="md">Enviar invitación a Usuario Nuevo</Heading>
-              </HStack>
-              <IconButton
-                aria-label="Mostrar formulario"
-                variant="ghost"
-                icon={formOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
-                onClick={toggleForm}
-              />
-            </Flex>
-          </CardHeader>
-          <Collapse in={formOpen} animateOpacity>
-            <CardBody pt={0}>
+        <SeccionPlegable titulo="Invitaciones" descripcion="Generá códigos para sumar usuarios nuevos.">
               <Stack spacing={8}>
                 <Box as="form" onSubmit={handleInvitationSubmit}>
                   <Stack spacing={4}>
@@ -407,20 +374,13 @@ export const ConfiguracionView = () => {
                   </Stack>
                 </Box>
               </Stack>
-            </CardBody>
-          </Collapse>
-        </Card>
+        </SeccionPlegable>
       ) : (
-        <Card bg={cardBg} borderColor={borderColor} borderWidth="1px">
-          <CardHeader>
-            <Heading size="md">Invitaciones</Heading>
-          </CardHeader>
-          <CardBody>
-            <Text color={muted}>
-              Solo los administradores pueden generar nuevos accesos. Si necesitas invitar a alguien, contacta a un administrador del equipo.
-            </Text>
-          </CardBody>
-        </Card>
+        <SeccionPlegable titulo="Invitaciones">
+          <Text color={muted}>
+            Solo los administradores pueden generar nuevos accesos. Si necesitas invitar a alguien, contacta a un administrador del equipo.
+          </Text>
+        </SeccionPlegable>
       )}
 
       <PerfilNegocioSection />
@@ -431,6 +391,7 @@ export const ConfiguracionView = () => {
       <PlataformasSection />
 
       <PerfilesPinturaSection />
+      </Stack>
     </Box>
   );
 };
@@ -438,8 +399,6 @@ export const ConfiguracionView = () => {
 const PerfilNegocioSection = () => {
   const { config, refetch } = useConfiguracion();
   const toast = useToast();
-  const cardBg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
   const muted = useColorModeValue("gray.600", "gray.400");
   const [texto, setTexto] = useState("");
   const [saving, setSaving] = useState(false);
@@ -462,15 +421,10 @@ const PerfilNegocioSection = () => {
   };
 
   return (
-    <Card bg={cardBg} borderColor={borderColor} borderWidth="1px" mb={6}>
-      <CardHeader>
-        <Heading size="md">Perfil del negocio (para el asistente IA)</Heading>
-        <Text color={muted} fontSize="sm" mt={1}>
-          Contale al asistente quién sos: rubro, nombre, qué hacés, tono de marca. Lo va a tener
-          presente en cada conversación.
-        </Text>
-      </CardHeader>
-      <CardBody>
+    <SeccionPlegable
+      titulo="Perfil del negocio (para el asistente IA)"
+      descripcion="Contale al asistente quién sos: rubro, nombre, qué hacés, tono de marca. Lo va a tener presente en cada conversación."
+    >
         <Textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -486,18 +440,14 @@ const PerfilNegocioSection = () => {
             Guardar perfil
           </Button>
         </Flex>
-      </CardBody>
-    </Card>
+    </SeccionPlegable>
   );
 };
 
 const PlataformasSection = () => {
   const { config, loading, refetch } = useConfiguracion();
   const toast = useToast();
-  const cardBg = useColorModeValue("white", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const { isOpen, onToggle } = useDisclosure({ defaultIsOpen: false });
 
   const toStrings = (obj) =>
     Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v?.toString() ?? ""]));
@@ -538,23 +488,10 @@ const PlataformasSection = () => {
   };
 
   return (
-    <Card bg={cardBg} borderColor={borderColor} borderWidth="1px" mb={6}>
-      <CardHeader>
-        <Flex justify="space-between" align="center">
-          <Heading size="md">⚙️ Configuración Porcentaje de Plataformas</Heading>
-          <IconButton
-            aria-label="Expandir"
-            variant="ghost"
-            icon={isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            onClick={onToggle}
-          />
-        </Flex>
-        <Text color={muted} fontSize="sm" mt={1}>
-          Porcentajes globales usados para calcular precios en todas las plantillas.
-        </Text>
-      </CardHeader>
-      <Collapse in={isOpen} animateOpacity>
-        <CardBody pt={2}>
+    <SeccionPlegable
+      titulo="⚙️ Configuración Porcentaje de Plataformas"
+      descripcion="Porcentajes globales usados para calcular precios en todas las plantillas."
+    >
           <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6} mb={4}>
             {/* Mercado Libre */}
             <Box p={3} borderWidth="1px" borderRadius="md" borderColor={borderColor}>
@@ -613,9 +550,7 @@ const PlataformasSection = () => {
               Reset defaults
             </Button>
           </HStack>
-        </CardBody>
-      </Collapse>
-    </Card>
+    </SeccionPlegable>
   );
 };
 
@@ -636,12 +571,10 @@ const emptyForm = { nombre: "", tipo: "cuadrado", perimetro: "" };
 const PerfilesPinturaSection = () => {
   const { perfiles, loading, refetch } = usePerfilesPintura();
   const toast = useToast();
-  const { isOpen, onToggle } = useDisclosure();
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(emptyForm);
-  const cardBg = useColorModeValue("white", "gray.800");
   const muted = useColorModeValue("gray.600", "gray.400");
 
   const handleAdd = async () => {
@@ -689,22 +622,7 @@ const PerfilesPinturaSection = () => {
   };
 
   return (
-    <Card bg={cardBg}>
-      <CardHeader>
-        <HStack justify="space-between">
-          <HStack spacing={2}>
-            <Heading size="md">🔥 Perfiles de Pintura al Horno</Heading>
-          </HStack>
-          <IconButton
-            icon={isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            variant="ghost"
-            onClick={onToggle}
-            aria-label="Expandir"
-          />
-        </HStack>
-      </CardHeader>
-      <Collapse in={isOpen}>
-        <CardBody>
+    <SeccionPlegable titulo="🔥 Perfiles de Pintura al Horno">
           <Stack spacing={4}>
             {/* Formulario agregar */}
             <Box p={3} border="1px" borderColor="orange.200" borderRadius="md">
@@ -759,9 +677,7 @@ const PerfilesPinturaSection = () => {
               </Stack>
             )}
           </Stack>
-        </CardBody>
-      </Collapse>
-    </Card>
+    </SeccionPlegable>
   );
 };
 
