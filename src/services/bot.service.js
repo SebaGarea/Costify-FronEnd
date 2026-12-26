@@ -8,3 +8,8 @@ export const devolverConversacionAlBot = (id) => api.post(`/api/bot/conversacion
 export const pasarConversacionAHumano = (id) => api.post(`/api/bot/conversaciones/${id}/pasar-a-humano`);
 // Borra la conversación y sus mensajes solo en Costify (no toca Instagram).
 export const eliminarConversacion = (id) => api.delete(`/api/bot/conversaciones/${id}`);
+
+// Anuncios e historias desde los que escribieron, y el producto de cada uno.
+export const getOrigenes = () => api.get("/api/bot/origenes");
+export const asignarProductosOrigen = (id, productos) => api.put(`/api/bot/origenes/${id}`, { productos });
+export const eliminarOrigen = (id) => api.delete(`/api/bot/origenes/${id}`);
